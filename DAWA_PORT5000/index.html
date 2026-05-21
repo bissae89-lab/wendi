@@ -1,0 +1,2350 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>DAWA — Douala AI Traffic Intelligence</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   DAWA PREMIUM DESIGN SYSTEM
+═══════════════════════════════════════════════════════════ */
+:root {
+  --bg-primary:    #05080f;
+  --bg-secondary:  #090e18;
+  --bg-card:       #0c1220;
+  --bg-glass:      rgba(14,22,40,0.85);
+  --accent:        #00ff88;
+  --accent-blue:   #0ea5e9;
+  --accent-purple: #a855f7;
+  --accent-red:    #f43f5e;
+  --accent-orange: #fb923c;
+  --accent-yellow: #fbbf24;
+  --text:          #e2e8f0;
+  --text-muted:    #4b6080;
+  --border:        rgba(14,165,233,0.12);
+  --border-accent: rgba(0,255,136,0.25);
+  --glow-green:    0 0 20px rgba(0,255,136,0.3);
+  --glow-blue:     0 0 20px rgba(14,165,233,0.3);
+  --sidebar-w:     260px;
+  --topbar-h:      60px;
+  --radius:        14px;
+  --radius-sm:     8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; background:var(--bg-primary); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+::-webkit-scrollbar-thumb:hover { background:var(--accent-blue); }
+
+/* ── LAYOUT ── */
+#layout { display:grid; grid-template-columns:var(--sidebar-w) 1fr; grid-template-rows:var(--topbar-h) 1fr; height:100vh; }
+
+/* ── TOPBAR ── */
+#topbar {
+  grid-column:1/-1;
+  background:rgba(9,14,24,0.97);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:16px; padding:0 24px;
+  backdrop-filter:blur(20px);
+  position:relative; z-index:100;
+}
+.topbar-logo { display:flex; align-items:center; gap:10px; }
+.logo-mark {
+  width:36px; height:36px; border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-blue));
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:.9rem; color:#000;
+  box-shadow:var(--glow-green);
+}
+.logo-text { font-size:1.2rem; font-weight:800; letter-spacing:-.5px; }
+.logo-text .d{color:var(--accent)}.logo-text .a1{color:var(--accent-blue)}.logo-text .w{color:var(--accent-purple)}.logo-text .a2{color:var(--accent)}
+.topbar-tag { font-size:.7rem; color:var(--text-muted); }
+
+.status-pill {
+  display:flex; align-items:center; gap:6px; padding:4px 12px;
+  background:rgba(0,255,136,.08); border:1px solid var(--border-accent);
+  border-radius:999px; font-size:.72rem; font-weight:600; color:var(--accent);
+}
+.status-dot { width:7px; height:7px; border-radius:50%; background:var(--accent); animation:blink 2s infinite; }
+@keyframes blink { 0%,100%{opacity:1;box-shadow:0 0 6px var(--accent)} 50%{opacity:.4;box-shadow:none} }
+
+.topbar-stats { display:flex; gap:20px; margin-left:auto; }
+.ts { text-align:center; }
+.ts-val { font-size:.95rem; font-weight:700; line-height:1; }
+.ts-lbl { font-size:.6rem; color:var(--text-muted); margin-top:2px; text-transform:uppercase; letter-spacing:.5px; }
+
+#clock { font-size:.85rem; color:var(--text-muted); font-variant-numeric:tabular-nums; min-width:70px; text-align:right; }
+
+/* ── SIDEBAR ── */
+#sidebar {
+  background:var(--bg-secondary);
+  border-right:1px solid var(--border);
+  overflow-y:auto; padding:16px 10px;
+  display:flex; flex-direction:column; gap:2px;
+}
+
+.nav-section { font-size:.6rem; color:var(--text-muted); font-weight:800; text-transform:uppercase; letter-spacing:2px; padding:10px 12px 4px; }
+
+.nav-item {
+  display:flex; align-items:center; gap:10px; padding:10px 12px;
+  border-radius:var(--radius-sm); cursor:pointer; transition:all .18s;
+  font-size:.83rem; color:var(--text-muted); position:relative;
+  border:1px solid transparent;
+}
+.nav-item:hover { background:rgba(14,165,233,.06); color:var(--text); }
+.nav-item.active {
+  background:rgba(0,255,136,.07);
+  color:var(--accent);
+  border-color:var(--border-accent);
+}
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:20%; bottom:20%;
+  width:3px; border-radius:0 3px 3px 0;
+  background:var(--accent); box-shadow:var(--glow-green);
+}
+.nav-item .ni-icon { font-size:1rem; width:20px; text-align:center; flex-shrink:0; }
+.nav-badge { margin-left:auto; background:var(--accent-red); color:#fff; border-radius:999px; padding:1px 7px; font-size:.6rem; font-weight:700; }
+
+.sidebar-footer {
+  margin-top:auto; padding:14px;
+  background:linear-gradient(135deg,rgba(0,255,136,.04),rgba(168,85,247,.04));
+  border:1px solid rgba(0,255,136,.1); border-radius:var(--radius); font-size:.7rem;
+}
+.sf-title { color:var(--accent); font-weight:700; margin-bottom:8px; }
+.sf-line { color:var(--text-muted); display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+.sf-dot { width:5px; height:5px; border-radius:50%; background:var(--accent); animation:blink 2s infinite; flex-shrink:0; }
+
+/* ── MAIN ── */
+#main { overflow-y:auto; background:var(--bg-primary); position:relative; }
+
+.view { display:none; padding:24px; animation:fadeUp .25s ease; }
+.view.active { display:block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── GLASS CARD ── */
+.g-card {
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  backdrop-filter:blur(10px);
+}
+.g-card-header { padding:14px 18px; border-bottom:1px solid var(--border); font-size:.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.8px; display:flex; align-items:center; gap:8px; }
+.g-card-body { padding:18px; }
+
+/* ── STAT CARDS ── */
+.stat-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:18px; position:relative; overflow:hidden;
+  transition:transform .2s, border-color .2s;
+}
+.stat-card:hover { transform:translateY(-2px); border-color:rgba(14,165,233,.3); }
+.stat-card::after {
+  content:''; position:absolute; top:0; right:0; width:80px; height:80px;
+  border-radius:0 var(--radius) 0 50%;
+  opacity:.07;
+}
+.sc-blue::after  { background:var(--accent-blue); }
+.sc-green::after { background:var(--accent); }
+.sc-red::after   { background:var(--accent-red); }
+.sc-orange::after{ background:var(--accent-orange); }
+.sc-purple::after{ background:var(--accent-purple); }
+.sc-yellow::after{ background:var(--accent-yellow); }
+.stat-val { font-size:1.9rem; font-weight:800; line-height:1; margin-bottom:4px; }
+.stat-lbl { font-size:.68rem; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.stat-icon { font-size:1.4rem; margin-bottom:8px; }
+.stat-trend { font-size:.68rem; margin-top:6px; display:flex; align-items:center; gap:4px; }
+
+/* ── ZONE CARDS ── */
+.zone-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:14px; cursor:pointer;
+  transition:all .2s; position:relative; overflow:hidden;
+}
+.zone-card:hover { border-color:var(--border-accent); transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.3); }
+.zone-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:var(--radius) var(--radius) 0 0; }
+.zone-FLUIDE::before  { background:linear-gradient(90deg,#10b981,transparent); }
+.zone-MOYEN::before   { background:linear-gradient(90deg,var(--accent-yellow),transparent); }
+.zone-DENSE::before   { background:linear-gradient(90deg,var(--accent-orange),transparent); }
+.zone-BLOQUE::before  { background:linear-gradient(90deg,var(--accent-red),transparent); }
+
+.z-name { font-weight:700; font-size:.88rem; margin-bottom:6px; }
+.z-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:.62rem; font-weight:700; }
+.b-FLUIDE { background:rgba(16,185,129,.15); color:#10b981; border:1px solid rgba(16,185,129,.3); }
+.b-MOYEN  { background:rgba(251,191,36,.15); color:#fbbf24; border:1px solid rgba(251,191,36,.3); }
+.b-DENSE  { background:rgba(251,146,60,.15); color:#fb923c; border:1px solid rgba(251,146,60,.3); }
+.b-BLOQUE { background:rgba(244,63,94,.15); color:#f43f5e; border:1px solid rgba(244,63,94,.3); }
+
+.z-bar { height:4px; background:rgba(255,255,255,.06); border-radius:2px; margin:8px 0; overflow:hidden; }
+.z-fill { height:100%; border-radius:2px; transition:width .8s ease; }
+.f-FLUIDE { background:linear-gradient(90deg,#10b981,#059669); }
+.f-MOYEN  { background:linear-gradient(90deg,#fbbf24,#d97706); }
+.f-DENSE  { background:linear-gradient(90deg,#fb923c,#ea580c); }
+.f-BLOQUE { background:linear-gradient(90deg,#f43f5e,#be123c); }
+
+.z-meta { display:flex; gap:12px; font-size:.68rem; color:var(--text-muted); }
+
+/* ── INCIDENT CARDS ── */
+.inc-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:12px; margin-bottom:8px;
+  display:flex; gap:10px; animation:slideIn .3s ease;
+  border-left:3px solid transparent;
+}
+.inc-HIGH   { border-left-color:var(--accent-red); }
+.inc-MEDIUM { border-left-color:var(--accent-orange); }
+.inc-LOW    { border-left-color:var(--accent-yellow); }
+@keyframes slideIn { from{opacity:0;transform:translateX(10px)} to{opacity:1;transform:translateX(0)} }
+
+/* ── PREDICTION CARDS ── */
+.pred-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:16px; text-align:center;
+  transition:all .2s; position:relative; overflow:hidden;
+}
+.pred-card:hover { border-color:rgba(168,85,247,.3); transform:scale(1.02); }
+.pred-num { font-size:2rem; font-weight:900; line-height:1; }
+.pred-label { font-size:.7rem; color:var(--text-muted); margin-top:4px; }
+.pred-conf { font-size:.62rem; margin-top:6px; }
+
+/* ── CAMERA CARDS ── */
+.cam-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); overflow:hidden; transition:.2s;
+}
+.cam-card:hover { border-color:rgba(14,165,233,.3); }
+.cam-screen {
+  height:130px; background:#060c18;
+  display:flex; align-items:center; justify-content:center;
+  position:relative; overflow:hidden;
+}
+.cam-screen-live { animation:camFlicker 4s infinite; }
+@keyframes camFlicker { 0%,95%,100%{opacity:1} 96%{opacity:.85} 97%{opacity:1} 98%{opacity:.9} }
+.cam-scanline {
+  position:absolute; top:0; left:0; right:0; bottom:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,.03) 2px,rgba(0,255,136,.03) 4px);
+  pointer-events:none;
+}
+.cam-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:4px; }
+.cam-pulse { width:12px; height:12px; border-radius:50%; background:var(--accent-red); box-shadow:0 0 10px var(--accent-red); animation:blink 1s infinite; }
+.cam-body { padding:12px; }
+.cam-status-live { display:inline-flex; align-items:center; gap:4px; background:rgba(244,63,94,.15); border:1px solid rgba(244,63,94,.3); border-radius:4px; padding:2px 7px; font-size:.62rem; font-weight:700; color:var(--accent-red); }
+.cam-status-off  { display:inline-flex; align-items:center; gap:4px; background:rgba(75,96,128,.15); border:1px solid rgba(75,96,128,.3); border-radius:4px; padding:2px 7px; font-size:.62rem; font-weight:700; color:var(--text-muted); }
+
+/* ── POI CARDS ── */
+.poi-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius); padding:16px; transition:.2s;
+}
+.poi-card:hover { border-color:rgba(168,85,247,.25); }
+.poi-icon { font-size:1.6rem; margin-bottom:8px; }
+.poi-name { font-weight:700; font-size:.84rem; margin-bottom:4px; }
+.poi-type { font-size:.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; }
+
+/* ── ANOMALY CARDS ── */
+.anom-card {
+  background:rgba(244,63,94,.05); border:1px solid rgba(244,63,94,.2);
+  border-radius:var(--radius); padding:14px; margin-bottom:10px;
+  display:flex; gap:12px; align-items:flex-start;
+}
+.anom-icon { font-size:1.3rem; flex-shrink:0; }
+.anom-title { font-weight:700; font-size:.82rem; color:var(--accent-red); margin-bottom:3px; }
+.anom-msg { font-size:.73rem; color:var(--text-muted); line-height:1.4; }
+.anom-time { font-size:.62rem; color:var(--text-muted); margin-top:4px; }
+
+/* ── ROUTE RESULT ── */
+.route-result {
+  background:var(--bg-card); border:1px solid var(--border-accent);
+  border-radius:var(--radius); padding:18px;
+}
+.route-path { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:12px 0; }
+.r-stop { background:rgba(14,165,233,.1); border:1px solid rgba(14,165,233,.25); border-radius:20px; padding:4px 10px; font-size:.72rem; font-weight:600; }
+.r-arrow { color:var(--text-muted); font-size:.8rem; }
+
+/* ── CHAT ── */
+#chat-wrap { display:flex; flex-direction:column; height:calc(100vh - var(--topbar-h)); }
+#chat-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+.chat-msg { display:flex; gap:10px; max-width:88%; animation:fadeUp .2s ease; }
+.chat-msg.user { align-self:flex-end; flex-direction:row-reverse; }
+.chat-bubble { padding:10px 14px; border-radius:14px; font-size:.82rem; line-height:1.6; white-space:pre-wrap; }
+.chat-msg.bot .chat-bubble { background:var(--bg-card); border:1px solid var(--border); border-radius:4px 14px 14px 14px; }
+.chat-msg.user .chat-bubble { background:linear-gradient(135deg,var(--accent-blue),#0369a1); color:#fff; border-radius:14px 4px 14px 14px; }
+.chat-av { width:30px; height:30px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:.8rem; background:linear-gradient(135deg,var(--accent),var(--accent-blue)); }
+.chat-meta { font-size:.6rem; color:var(--text-muted); margin-top:3px; }
+.chat-ia-tag { font-size:.58rem; color:var(--accent); opacity:.7; margin-top:2px; }
+.typing-dots { display:flex; gap:4px; padding:4px 2px; }
+.typing-dots span { width:6px; height:6px; background:var(--accent); border-radius:50%; animation:typeDot 1.2s infinite; }
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes typeDot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-suggestions { padding:10px 16px; display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid var(--border); }
+.chat-sugg { background:var(--bg-card); border:1px solid var(--border); border-radius:20px; padding:5px 12px; font-size:.7rem; cursor:pointer; transition:.15s; color:var(--text-muted); }
+.chat-sugg:hover { border-color:var(--accent); color:var(--accent); }
+.chat-input-row { padding:14px 16px; border-top:1px solid var(--border); display:flex; gap:8px; align-items:flex-end; }
+#chat-input { flex:1; background:var(--bg-card); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 14px; font-size:.83rem; resize:none; max-height:80px; font-family:inherit; outline:none; transition:.2s; }
+#chat-input:focus { border-color:var(--accent-blue); }
+#chat-send { background:linear-gradient(135deg,var(--accent),var(--accent-blue)); border:none; width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:.95rem; color:#000; font-weight:700; flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:.2s; }
+#chat-send:hover { transform:scale(1.07); }
+#chat-send:disabled { opacity:.4; cursor:wait; transform:none; }
+
+/* ── FILTER PILLS ── */
+.filter-pill { background:var(--bg-card); border:1px solid var(--border); border-radius:999px; padding:5px 14px; font-size:.73rem; cursor:pointer; transition:.15s; color:var(--text-muted); }
+.filter-pill:hover, .filter-pill.active { background:rgba(0,255,136,.1); border-color:var(--border-accent); color:var(--accent); }
+
+/* ── TOAST ── */
+#toast-container { position:fixed; top:70px; right:16px; z-index:9999; display:flex; flex-direction:column; gap:8px; max-width:320px; pointer-events:none; }
+.toast-item { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; display:flex; gap:10px; align-items:flex-start; animation:toastIn .3s ease; pointer-events:all; }
+@keyframes toastIn { from{opacity:0;transform:translateX(100%)} to{opacity:1;transform:translateX(0)} }
+.toast-item.t-success { border-color:rgba(16,185,129,.4); }
+.toast-item.t-warn    { border-color:rgba(251,146,60,.4); }
+.toast-item.t-error   { border-color:rgba(244,63,94,.4); }
+.toast-item.t-info    { border-color:rgba(14,165,233,.4); }
+.toast-item.t-emer    { border-color:rgba(244,63,94,.6); background:rgba(20,5,10,.95); }
+.toast-title { font-weight:700; font-size:.78rem; margin-bottom:2px; }
+.toast-msg   { font-size:.7rem; color:var(--text-muted); line-height:1.35; }
+.toast-fade  { opacity:0; transform:translateX(100%); transition:.3s; }
+
+/* ── MODAL ── */
+.dawa-modal { position:fixed; inset:0; z-index:2000; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.75); backdrop-filter:blur(8px); }
+.dawa-modal.open { display:flex; }
+.dawa-modal-box { background:var(--bg-card); border:1px solid var(--border); border-radius:18px; padding:28px; width:90%; max-width:460px; animation:fadeUp .25s ease; }
+.dawa-modal-title { font-size:1.05rem; font-weight:800; margin-bottom:20px; }
+
+/* ── FORM ELEMENTS ── */
+.f-group { margin-bottom:14px; }
+.f-label { display:block; font-size:.74rem; color:var(--text-muted); font-weight:600; margin-bottom:5px; }
+.f-control { width:100%; background:var(--bg-secondary); border:1px solid var(--border); color:var(--text); border-radius:var(--radius-sm); padding:9px 12px; font-size:.83rem; font-family:inherit; outline:none; transition:.2s; }
+.f-control:focus { border-color:var(--accent-blue); }
+select.f-control option { background:var(--bg-card); }
+textarea.f-control { resize:vertical; min-height:64px; }
+
+/* ── BUTTONS ── */
+.btn-dawa { padding:9px 18px; border-radius:var(--radius-sm); border:none; cursor:pointer; font-size:.8rem; font-weight:700; transition:.2s; }
+.btn-dawa:hover { filter:brightness(1.15); }
+.btn-primary-dawa { background:linear-gradient(135deg,var(--accent),var(--accent-blue)); color:#000; }
+.btn-danger-dawa  { background:linear-gradient(135deg,var(--accent-red),#9f1239); color:#fff; }
+.btn-warn-dawa    { background:rgba(251,146,60,.15); color:var(--accent-orange); border:1px solid rgba(251,146,60,.3); }
+.btn-outline-dawa { background:var(--bg-secondary); color:var(--text-muted); border:1px solid var(--border); }
+
+/* ── CHART WRAPPER ── */
+.chart-wrap { position:relative; height:200px; }
+.chart-wrap-lg { position:relative; height:260px; }
+
+/* ── LOADING ── */
+.skeleton { background:linear-gradient(90deg,var(--bg-card) 25%,rgba(255,255,255,.04) 50%,var(--bg-card) 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:var(--radius-sm); }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+.loader-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); animation:blink 1s infinite; margin:0 2px; }
+.loader-dot:nth-child(2){animation-delay:.2s}
+.loader-dot:nth-child(3){animation-delay:.4s}
+
+/* ── SECTION TITLES ── */
+.section-title { font-size:1.15rem; font-weight:800; margin-bottom:4px; }
+.section-sub   { font-size:.74rem; color:var(--text-muted); margin-bottom:18px; }
+
+/* ── ALERT CARD ── */
+.alert-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px; margin-bottom:10px; display:flex; gap:14px; align-items:flex-start;
+  border-left:4px solid var(--accent-red);
+  transition:.2s;
+}
+.alert-card:hover { border-color:rgba(244,63,94,.4); }
+
+/* ── MAP ── */
+#map { height:100%; width:100%; border-radius:0; z-index:1; }
+.map-wrap { height:calc(100vh - 180px); border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); position:relative; }
+.map-legend { position:absolute; bottom:16px; left:16px; z-index:1000; background:rgba(9,14,24,.92); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; font-size:.72rem; backdrop-filter:blur(10px); }
+.map-legend-item { display:flex; align-items:center; gap:7px; margin-bottom:5px; color:var(--text-muted); }
+.map-legend-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+.map-controls { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.leaflet-container { background:#05080f !important; }
+.leaflet-tile { filter:brightness(.75) saturate(.6) hue-rotate(180deg) invert(.05); }
+.dawa-popup { background:var(--bg-card); border:1px solid var(--border-accent); border-radius:10px; padding:0; overflow:hidden; }
+.popup-head { padding:10px 14px; border-bottom:1px solid var(--border); font-weight:700; font-size:.85rem; display:flex; align-items:center; justify-content:space-between; }
+.popup-body { padding:10px 14px; font-size:.75rem; color:var(--text-muted); }
+.popup-row { display:flex; justify-content:space-between; margin-bottom:4px; }
+.leaflet-popup-content-wrapper { background:transparent !important; border:none !important; box-shadow:none !important; padding:0 !important; }
+.leaflet-popup-content { margin:0 !important; }
+.leaflet-popup-tip-container { display:none; }
+.zone-pulse { animation:zonePulse 2s infinite; }
+@keyframes zonePulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* ── AMBULANCE ANIMATION ── */
+@keyframes ambPulse { from{filter:drop-shadow(0 0 6px #f43f5e)} to{filter:drop-shadow(0 0 18px #f43f5e) drop-shadow(0 0 4px #fff)} }
+.ambulance-route-line { animation:routePulse 1.2s infinite alternate; }
+@keyframes routePulse { from{opacity:.7} to{opacity:1} }
+.dawa-popup-wrapper .leaflet-popup-content-wrapper { background:transparent!important; border:none!important; box-shadow:none!important; padding:0!important; }
+.dawa-popup-wrapper .leaflet-popup-content { margin:0!important; }
+.dawa-popup-wrapper .leaflet-popup-tip-container { display:none!important; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px) {
+  :root { --sidebar-w:0px; }
+  #sidebar { display:none; }
+  #layout { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div id="layout">
+
+<!-- ══════════════ TOPBAR ══════════════ -->
+<div id="topbar">
+  <div class="topbar-logo">
+    <div class="logo-mark">D</div>
+    <div>
+      <div class="logo-text"><span class="d">D</span><span class="a1">A</span><span class="w">W</span><span class="a2">A</span></div>
+      <div class="topbar-tag">Douala AI Traffic Intelligence</div>
+    </div>
+  </div>
+
+  <div class="status-pill ms-2">
+    <div class="status-dot"></div>
+    <span>IA Active</span>
+  </div>
+
+  <div class="topbar-stats d-none d-md-flex">
+    <div class="ts"><div class="ts-val" id="ts-cong" style="color:var(--accent-orange)">--%</div><div class="ts-lbl">Congestion</div></div>
+    <div class="ts"><div class="ts-val" style="color:var(--accent-blue)" id="ts-veh">--</div><div class="ts-lbl">Véhicules</div></div>
+    <div class="ts"><div class="ts-val" style="color:var(--accent)" id="ts-speed">-- km/h</div><div class="ts-lbl">Vitesse moy.</div></div>
+    <div class="ts"><div class="ts-val" style="color:var(--accent-red)" id="ts-inc">0</div><div class="ts-lbl">Incidents</div></div>
+  </div>
+
+  <div class="ms-auto d-flex align-items-center gap-3">
+    <button class="btn-dawa btn-warn-dawa" onclick="openModal('modal-inc')"><i class="bi bi-exclamation-triangle me-1"></i>Signaler</button>
+    <button class="btn-dawa btn-danger-dawa" onclick="openModal('modal-emg')"><i class="bi bi-lightning-charge me-1"></i>Urgence</button>
+    <div id="clock">--:--:--</div>
+  </div>
+</div>
+
+<!-- ══════════════ SIDEBAR ══════════════ -->
+<div id="sidebar">
+  <div class="nav-section">Navigation</div>
+  <div class="nav-item active" onclick="showView('dashboard')" data-view="dashboard">
+    <i class="bi bi-grid-1x2-fill ni-icon"></i> Tableau de bord
+  </div>
+  <div class="nav-item" onclick="showView('zones')" data-view="zones">
+    <i class="bi bi-map-fill ni-icon"></i> Zones Douala
+  </div>
+  <div class="nav-item" onclick="showView('map')" data-view="map">
+    <i class="bi bi-globe-americas ni-icon"></i> Carte Douala
+  </div>
+  <div class="nav-item" onclick="showView('route')" data-view="route">
+    <i class="bi bi-sign-turn-right-fill ni-icon"></i> Itinéraire IA
+  </div>
+  <div class="nav-item" onclick="showView('predict')" data-view="predict">
+    <i class="bi bi-graph-up-arrow ni-icon"></i> Prédictions LSTM
+  </div>
+  <div class="nav-item" onclick="showView('anomalies')" data-view="anomalies">
+    <i class="bi bi-exclamation-octagon-fill ni-icon"></i> Anomalies IA
+  </div>
+  <div class="nav-item" onclick="showView('cameras')" data-view="cameras">
+    <i class="bi bi-camera-video-fill ni-icon"></i> Caméras IA
+  </div>
+  <div class="nav-item" onclick="showView('pois')" data-view="pois">
+    <i class="bi bi-geo-alt-fill ni-icon"></i> Points d'intérêt
+  </div>
+  <div class="nav-item" onclick="showView('alerts')" data-view="alerts">
+    <i class="bi bi-bell-fill ni-icon"></i> Alertes & Urgences
+    <span class="nav-badge" id="alert-badge" style="display:none">0</span>
+  </div>
+  <div class="nav-item" onclick="showView('chat')" data-view="chat">
+    <i class="bi bi-robot ni-icon"></i> Chat DAWA IA
+  </div>
+
+  <div class="sidebar-footer mt-3">
+    <div class="sf-title">🤖 Moteur IA Local</div>
+    <div class="sf-line"><span class="sf-dot"></span> NLP · 30+ intentions</div>
+    <div class="sf-line"><span class="sf-dot"></span> LSTM · prédiction temps réel</div>
+    <div class="sf-line"><span class="sf-dot"></span> A* · routage optimal</div>
+    <div class="sf-line"><span class="sf-dot"></span> Anomalies automatiques</div>
+    <div style="color:var(--accent);font-size:.65rem;margin-top:8px">✅ 100% local · 0 FCFA/mois</div>
+  </div>
+</div>
+
+<!-- ══════════════ MAIN CONTENT ══════════════ -->
+<div id="main">
+
+  <!-- ── DASHBOARD ── -->
+  <div id="view-dashboard" class="view active">
+    <div class="section-title">📊 Tableau de bord</div>
+    <div class="section-sub" id="dash-sub">Douala · Intelligence trafic temps réel · <span id="last-upd">Chargement…</span></div>
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-2">
+        <div class="stat-card sc-blue">
+          <div class="stat-icon">🚗</div>
+          <div class="stat-val" style="color:var(--accent-blue)" id="d-veh"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+          <div class="stat-lbl">Véhicules actifs</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="stat-card sc-orange">
+          <div class="stat-icon">📊</div>
+          <div class="stat-val" style="color:var(--accent-orange)" id="d-cong">--%</div>
+          <div class="stat-lbl">Congestion moy.</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="stat-card sc-green">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-val" style="color:var(--accent)" id="d-speed">-- km/h</div>
+          <div class="stat-lbl">Vitesse moyenne</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="stat-card sc-red">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-val" style="color:var(--accent-red)" id="d-inc">0</div>
+          <div class="stat-lbl">Incidents actifs</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="stat-card sc-purple">
+          <div class="stat-icon">🔍</div>
+          <div class="stat-val" style="color:var(--accent-purple)" id="d-anom">0</div>
+          <div class="stat-lbl">Anomalies IA</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="stat-card sc-yellow">
+          <div class="stat-icon">🌡️</div>
+          <div class="stat-val" style="color:var(--accent-yellow)">33°C</div>
+          <div class="stat-lbl">Douala · Météo</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-8">
+        <div class="g-card h-100">
+          <div class="g-card-header"><i class="bi bi-graph-up" style="color:var(--accent)"></i> Évolution congestion (prédictions)</div>
+          <div class="g-card-body"><div class="chart-wrap-lg"><canvas id="chart-pred"></canvas></div></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="g-card h-100">
+          <div class="g-card-header"><i class="bi bi-pie-chart-fill" style="color:var(--accent-blue)"></i> Répartition trafic</div>
+          <div class="g-card-body"><div class="chart-wrap"><canvas id="chart-zones-pie"></canvas></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key zones + recent incidents -->
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="g-card">
+          <div class="g-card-header"><i class="bi bi-map" style="color:var(--accent)"></i> Zones critiques</div>
+          <div class="g-card-body">
+            <div class="row g-2" id="d-key-zones">
+              <div class="col-12 text-center py-3"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="g-card">
+          <div class="g-card-header"><i class="bi bi-bell" style="color:var(--accent-orange)"></i> Incidents récents</div>
+          <div class="g-card-body" id="d-incidents" style="max-height:280px;overflow-y:auto">
+            <div class="text-center py-3" style="color:var(--text-muted);font-size:.8rem">Chargement…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ZONES ── -->
+  <div id="view-zones" class="view">
+    <div class="section-title">🗺️ Zones Douala</div>
+    <div class="section-sub">Surveillance en temps réel · 12 zones couvertes</div>
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      <div class="filter-pill active" onclick="filterZones('all',this)">Toutes</div>
+      <div class="filter-pill" onclick="filterZones('FLUIDE',this)">🟢 Fluides</div>
+      <div class="filter-pill" onclick="filterZones('MOYEN',this)">🟡 Moyennes</div>
+      <div class="filter-pill" onclick="filterZones('DENSE',this)">🟠 Denses</div>
+      <div class="filter-pill" onclick="filterZones('BLOQUE',this)">🔴 Bloquées</div>
+    </div>
+    <div class="row g-3" id="zones-grid">
+      <div class="col-12 text-center py-5" style="color:var(--text-muted)"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+    </div>
+  </div>
+
+  <!-- ── MAP ── -->
+  <div id="view-map" class="view">
+    <div class="section-title">🗺️ Carte Interactive — Douala</div>
+    <div class="section-sub">Toutes les zones surveillées · Trafic temps réel · Connexions routières</div>
+
+    <div class="map-controls">
+      <div class="filter-pill active" onclick="setMapLayer('all',this)" id="ml-all">Toutes les zones</div>
+      <div class="filter-pill" onclick="setMapLayer('FLUIDE',this)" id="ml-fluide">🟢 Fluides</div>
+      <div class="filter-pill" onclick="setMapLayer('DENSE',this)" id="ml-dense">🟠 Denses</div>
+      <div class="filter-pill" onclick="setMapLayer('BLOQUE',this)" id="ml-bloque">🔴 Bloquées</div>
+      <div class="filter-pill" onclick="toggleRoutes(this)" id="ml-routes">🛣️ Connexions</div>
+      <div class="filter-pill" onclick="togglePois(this)" id="ml-pois">📍 Points d'intérêt</div>
+    </div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <div class="stat-card sc-blue p-3">
+          <div class="stat-lbl mb-1">Zones surveillées</div>
+          <div class="stat-val" style="color:var(--accent-blue)" id="map-stat-zones">12</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card sc-red p-3">
+          <div class="stat-lbl mb-1">Zones critiques</div>
+          <div class="stat-val" style="color:var(--accent-red)" id="map-stat-critical">--</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card sc-green p-3">
+          <div class="stat-lbl mb-1">Zones fluides</div>
+          <div class="stat-val" style="color:var(--accent)" id="map-stat-fluid">--</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card sc-orange p-3">
+          <div class="stat-lbl mb-1">Congestion moy.</div>
+          <div class="stat-val" style="color:var(--accent-orange)" id="map-stat-cong">--%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="map-wrap" style="position:relative">
+      <div id="map"></div>
+      <div class="map-legend">
+        <div style="font-size:.68rem;font-weight:700;color:var(--text);margin-bottom:7px">🚦 Niveau trafic</div>
+        <div class="map-legend-item"><div class="map-legend-dot" style="background:#10b981"></div>Fluide (&lt;30%)</div>
+        <div class="map-legend-item"><div class="map-legend-dot" style="background:#fbbf24"></div>Moyen (30-60%)</div>
+        <div class="map-legend-item"><div class="map-legend-dot" style="background:#fb923c"></div>Dense (60-80%)</div>
+        <div class="map-legend-item"><div class="map-legend-dot" style="background:#f43f5e"></div>Bloqué (&gt;80%)</div>
+        <div style="height:1px;background:var(--border);margin:7px 0"></div>
+        <div class="map-legend-item"><div style="width:20px;height:3px;background:rgba(14,165,233,.6);border-radius:2px"></div>Connexion routière</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── ROUTE ── -->
+  <div id="view-route" class="view">
+    <div class="section-title">🛣️ Itinéraire IA</div>
+    <div class="section-sub">Algorithme A* · Calcul optimal en temps réel</div>
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="g-card">
+          <div class="g-card-header"><i class="bi bi-sliders" style="color:var(--accent-blue)"></i> Paramètres</div>
+          <div class="g-card-body">
+            <div class="f-group">
+              <label class="f-label">📍 Zone de départ</label>
+              <select class="f-control" id="r-from"></select>
+            </div>
+            <div class="f-group">
+              <label class="f-label">🏁 Zone d'arrivée</label>
+              <select class="f-control" id="r-to"></select>
+            </div>
+            <div class="d-flex gap-3 mb-4">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;color:var(--text-muted)">
+                <input type="checkbox" id="r-emg"/> ⚡ Mode urgence
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.8rem;color:var(--text-muted)">
+                <input type="checkbox" id="r-alt" checked/> Alternatives
+              </label>
+            </div>
+            <button class="btn-dawa btn-primary-dawa w-100" onclick="calcRoute()">
+              <i class="bi bi-calculator me-2"></i>Calculer l'itinéraire
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div id="route-result">
+          <div class="g-card text-center py-5" style="color:var(--text-muted)">
+            <i class="bi bi-map" style="font-size:2rem;opacity:.3;display:block;margin-bottom:8px"></i>
+            Sélectionnez un départ et une arrivée puis calculez
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PREDICTIONS ── -->
+  <div id="view-predict" class="view">
+    <div class="section-title">🔮 Prédictions LSTM</div>
+    <div class="section-sub">Modèle IA entraîné sur les patterns de Douala · Aucun cloud · 0 FCFA</div>
+    <div class="row g-3 mb-4" id="pred-cards">
+      <div class="col-12 text-center py-4"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+    </div>
+    <div class="g-card">
+      <div class="g-card-header"><i class="bi bi-graph-up-arrow" style="color:var(--accent-purple)"></i> Courbe de prédiction</div>
+      <div class="g-card-body"><div class="chart-wrap-lg"><canvas id="chart-pred-full"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ── ANOMALIES ── -->
+  <div id="view-anomalies" class="view">
+    <div class="section-title">🔍 Détection d'anomalies IA</div>
+    <div class="section-sub">Analyse automatique · Mise à jour toutes les 30 secondes</div>
+    <div id="anomaly-list">
+      <div class="text-center py-5" style="color:var(--text-muted)"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+    </div>
+  </div>
+
+  <!-- ── CAMERAS ── -->
+  <div id="view-cameras" class="view">
+    <div class="section-title">📷 Caméras IA</div>
+    <div class="section-sub">RT-DETR v2 & YOLOv8 · Détection véhicules temps réel</div>
+    <div class="row g-3" id="cam-grid">
+      <div class="col-12 text-center py-5"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+    </div>
+  </div>
+
+  <!-- ── POIS ── -->
+  <div id="view-pois" class="view">
+    <div class="section-title">📍 Points d'intérêt</div>
+    <div class="section-sub">Hôpitaux · Commissariats · Stations · Services d'urgence</div>
+    <div class="row g-3" id="poi-grid">
+      <div class="col-12 text-center py-5"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span></div>
+    </div>
+  </div>
+
+  <!-- ── ALERTS ── -->
+  <div id="view-alerts" class="view">
+    <div class="section-title">🚨 Alertes & Urgences</div>
+    <div class="section-sub">Incidents signalés · Interventions d'urgence · Temps réel</div>
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+      <div class="filter-pill active" onclick="filterAlerts('all',this)">Tous</div>
+      <div class="filter-pill" onclick="filterAlerts('ACTIVE',this)">Actifs</div>
+      <div class="filter-pill" onclick="filterAlerts('RESOLVED',this)">Résolus</div>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="g-card text-center p-4">
+          <div style="font-size:2rem;margin-bottom:8px">⚠️</div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px">Signaler un incident communautaire</div>
+          <button class="btn-dawa btn-warn-dawa" onclick="openModal('modal-inc')">Signaler un incident</button>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="g-card text-center p-4">
+          <div style="font-size:2rem;margin-bottom:8px">🚨</div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px">Déclencher une intervention d'urgence</div>
+          <button class="btn-dawa btn-danger-dawa" onclick="openModal('modal-emg')">Déclencher urgence</button>
+        </div>
+      </div>
+    </div>
+    <div id="alerts-list">
+      <div class="text-center py-4" style="color:var(--text-muted);font-size:.8rem">Aucun incident récent</div>
+    </div>
+  </div>
+
+  <!-- ── CHAT ── -->
+  <div id="view-chat" class="view p-0">
+    <div id="chat-wrap">
+      <div style="padding:18px 20px;border-bottom:1px solid var(--border);background:var(--bg-secondary);display:flex;align-items:center;gap:12px;flex-shrink:0">
+        <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-blue));display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:var(--glow-green)">🤖</div>
+        <div>
+          <div style="font-weight:800;font-size:.95rem;color:var(--accent)">DAWA Assistant</div>
+          <div style="font-size:.68rem;color:var(--text-muted);display:flex;align-items:center;gap:5px">
+            <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;animation:blink 2s infinite"></span>
+            NLP local · En ligne · 100% gratuit
+          </div>
+        </div>
+        <div style="margin-left:auto;text-align:right;font-size:.65rem;color:var(--text-muted)">IA locale<br><span style="color:var(--accent)">0 FCFA/mois</span></div>
+      </div>
+      <div id="chat-messages">
+        <div class="chat-msg bot">
+          <div class="chat-av">🤖</div>
+          <div>
+            <div class="chat-bubble">Bonjour ! Je suis <strong>DAWA</strong>, votre assistant trafic intelligent pour Douala 🇨🇲<br><br>Je peux vous aider avec :<br>• L'état du trafic en temps réel<br>• Le calcul d'itinéraires optimaux<br>• Les prévisions de congestion<br>• La gestion des incidents</div>
+            <div class="chat-ia-tag">⚡ DAWA-NLP v3.0 · local · gratuit</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-suggestions" id="chat-sugg">
+        <div class="chat-sugg" onclick="chatSend(this.textContent)">🚗 Trafic global Douala ?</div>
+        <div class="chat-sugg" onclick="chatSend(this.textContent)">📍 État d'Akwa ?</div>
+        <div class="chat-sugg" onclick="chatSend(this.textContent)">🛣️ Ndokoti → Bonanjo ?</div>
+        <div class="chat-sugg" onclick="chatSend(this.textContent)">🔮 Prévisions 30 min ?</div>
+        <div class="chat-sugg" onclick="chatSend(this.textContent)">💡 Conseils anti-bouchons ?</div>
+      </div>
+      <div class="chat-input-row">
+        <textarea id="chat-input" placeholder="Posez votre question à DAWA…" rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatSend()}"></textarea>
+        <button id="chat-send" onclick="chatSend()">➤</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end #main -->
+</div><!-- end #layout -->
+
+<!-- ══════════════ MODALS ══════════════ -->
+<div class="dawa-modal" id="modal-inc">
+  <div class="dawa-modal-box">
+    <div class="dawa-modal-title">⚠️ Signaler un incident</div>
+    <div class="f-group">
+      <label class="f-label">Type d'incident</label>
+      <select class="f-control" id="m-inc-type">
+        <option value="EMBOUTEILLAGE">🚗 Embouteillage</option>
+        <option value="ACCIDENT">💥 Accident</option>
+        <option value="TRAVAUX">🔨 Travaux</option>
+        <option value="PLUIE">🌧️ Pluie / Inondation</option>
+        <option value="PANNE">🔧 Panne véhicule</option>
+        <option value="AUTRE">⚠️ Autre</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-label">Zone concernée</label>
+      <select class="f-control" id="m-inc-zone">
+        <option value="akwa">AKWA</option><option value="bonanjo">BONANJO</option>
+        <option value="ndokoti">NDOKOTI</option><option value="bepanda">BEPANDA</option>
+        <option value="deido">DEIDO</option><option value="bonaberi">BONABÉRI</option>
+        <option value="logbaba">LOGBABA</option><option value="makepe">MAKEPE</option>
+        <option value="cite">CITÉ DES PALMIERS</option><option value="yassa">YASSA</option>
+        <option value="pk12">PK 12</option><option value="mboppi">MBOPPI</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-label">Sévérité</label>
+      <select class="f-control" id="m-inc-sev">
+        <option value="LOW">🟡 Faible</option>
+        <option value="MEDIUM" selected>🟠 Modérée</option>
+        <option value="HIGH">🔴 Élevée</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-label">Description</label>
+      <textarea class="f-control" id="m-inc-desc" placeholder="Décrivez la situation…"></textarea>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn-dawa btn-outline-dawa flex-fill" onclick="closeModals()">Annuler</button>
+      <button class="btn-dawa btn-primary-dawa" style="flex:2" onclick="submitInc()">⚠️ Signaler</button>
+    </div>
+  </div>
+</div>
+
+<div class="dawa-modal" id="modal-emg">
+  <div class="dawa-modal-box">
+    <div class="dawa-modal-title" style="color:var(--accent-red)">🚨 Déclencher une urgence</div>
+    <div class="f-group">
+      <label class="f-label">Type d'intervention</label>
+      <select class="f-control" id="m-emg-type">
+        <option value="AMBULANCE">🚑 Ambulance</option>
+        <option value="POMPIERS">🚒 Pompiers</option>
+        <option value="POLICE">🚔 Police</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-label">Zone de départ</label>
+      <select class="f-control" id="m-emg-from">
+        <option value="akwa">AKWA</option><option value="bonanjo">BONANJO</option>
+        <option value="ndokoti">NDOKOTI</option><option value="bepanda">BEPANDA</option>
+        <option value="deido">DEIDO</option><option value="bonaberi">BONABÉRI</option>
+        <option value="logbaba">LOGBABA</option><option value="makepe">MAKEPE</option>
+        <option value="cite">CITÉ DES PALMIERS</option><option value="yassa">YASSA</option>
+        <option value="pk12">PK 12</option><option value="mboppi">MBOPPI</option>
+      </select>
+    </div>
+    <div class="f-group">
+      <label class="f-label">Zone de destination</label>
+      <select class="f-control" id="m-emg-to">
+        <option value="bonanjo">BONANJO</option><option value="akwa">AKWA</option>
+        <option value="ndokoti">NDOKOTI</option><option value="bepanda">BEPANDA</option>
+        <option value="deido">DEIDO</option><option value="bonaberi">BONABÉRI</option>
+        <option value="logbaba">LOGBABA</option><option value="makepe">MAKEPE</option>
+        <option value="cite">CITÉ DES PALMIERS</option><option value="yassa">YASSA</option>
+        <option value="pk12">PK 12</option><option value="mboppi">MBOPPI</option>
+      </select>
+    </div>
+    <div style="background:rgba(244,63,94,.07);border:1px solid rgba(244,63,94,.2);border-radius:var(--radius-sm);padding:10px;font-size:.75rem;color:var(--text-muted);margin-bottom:14px">
+      <i class="bi bi-lightning-charge me-1" style="color:var(--accent-red)"></i>
+      DAWA calcule l'itinéraire A* optimal et déclenche la notification aux unités.
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn-dawa btn-outline-dawa flex-fill" onclick="closeModals()">Annuler</button>
+      <button class="btn-dawa btn-danger-dawa" style="flex:2" onclick="submitEmg()">🚨 Déclencher</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- ══════════════ JAVASCRIPT ══════════════ -->
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════════════
+// CONFIG & STATE
+// ════════════════════════════════════════════════════════════
+const API_BASE = '';
+const HEADERS  = { 'Content-Type':'application/json', 'ngrok-skip-browser-warning':'true' };
+
+const STATE = {
+  zones: [], incidents: [], cameras: [], pois: [],
+  predictions: null, anomalies: [],
+  loaded: { zones:false, incidents:false, cameras:false, pois:false, predictions:false, anomalies:false },
+  charts: { pred: null, pie: null, predFull: null }
+};
+
+let alertFilter = 'all';
+
+// ════════════════════════════════════════════════════════════
+// FETCH LAYER — centralisé, headers automatiques
+// ════════════════════════════════════════════════════════════
+async function apiFetch(url, opts = {}) {
+  opts.headers = { ...HEADERS, ...(opts.headers || {}) };
+  const res = await fetch(API_BASE + url, opts);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ════════════════════════════════════════════════════════════
+// CLOCK
+// ════════════════════════════════════════════════════════════
+setInterval(() => {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('fr-FR', { timeZone:'Africa/Douala', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}, 1000);
+
+// ════════════════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════════════════
+const gst  = c => c < 30 ? 'FLUIDE' : c < 60 ? 'MOYEN' : c < 80 ? 'DENSE' : 'BLOQUE';
+const gcol = c => c < 30 ? '#10b981' : c < 60 ? '#fbbf24' : c < 80 ? '#fb923c' : '#f43f5e';
+const now  = () => new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+const INC_ICONS = { EMBOUTEILLAGE:'🚗', ACCIDENT:'💥', TRAVAUX:'🔨', PLUIE:'🌧️', PANNE:'🔧', AUTRE:'⚠️' };
+const POI_ICONS = { hospital:'🏥', police:'👮', fuel:'⛽', airport:'✈️', port:'🚢', market:'🏪', pharmacy:'💊', fire:'🚒' };
+
+// ════════════════════════════════════════════════════════════
+// MAIN FETCH — parallel Promise.all for max speed
+// ════════════════════════════════════════════════════════════
+// ── Extract traffic processing into reusable function ──
+function processTraffic(data) {
+  if (!data) return;
+  STATE.zones = (data.zones || []).map(z => ({
+    ...z,
+    congestion: Math.round(z.congestion),
+    isKey: ['commercial','administratif','carrefour'].includes(z.type)
+  }));
+  STATE.loaded.zones = true;
+  updateTopbarStats(data.summary || {});
+  renderZoneCards('d-key-zones', STATE.zones.filter(z => z.isKey), true);
+  renderZoneGrid();
+  fillRouteSelects();
+}
+
+async function fetchAll() {
+  const safe = url => apiFetch(url).catch(() => ({ success:false, data:null }));
+  const isFirst = !STATE.loaded.zones;
+
+  // ── FIRST LOAD: single /api/init call (1 round trip instead of 5) ──
+  if (isFirst) {
+    try {
+      const init = await apiFetch('/api/init');
+      if (init.success) {
+        processTraffic(init.traffic);
+        if (init.predictions) { STATE.predictions = init.predictions; STATE.loaded.predictions = true; renderPredCards(); renderDashPredChart(init.predictions); }
+        if (init.incidents)   { STATE.incidents = init.incidents; STATE.loaded.incidents = true; renderIncidents(); updateAlertBadge(); }
+        if (init.cameras)     { STATE.cameras = init.cameras; STATE.loaded.cameras = true; }
+        if (init.pois)        { STATE.pois = init.pois; STATE.loaded.pois = true; }
+        if (init.anomalies)   { STATE.anomalies = init.anomalies; }
+        const el = document.getElementById('last-upd');
+        if (el) el.textContent = `MAJ ${now()}`;
+        return;
+      }
+    } catch(e) {
+      console.warn('[DAWA] /api/init failed, falling back to parallel fetch');
+    }
+  }
+
+  try {
+    // Fire ALL requests in parallel
+    const [tr, pr, ir, cr, por] = await Promise.all([
+      safe('/api/traffic/current'),
+      safe('/api/traffic/predict'),
+      safe('/api/incidents'),
+      safe('/api/cameras'),
+      safe('/api/pois'),
+    ]);
+
+    // Process traffic + zones
+    if (tr.success && tr.data) processTraffic(tr.data);
+
+    // Process predictions
+    if (pr.success && pr.data) {
+      STATE.predictions = pr.data;
+      STATE.loaded.predictions = true;
+      renderPredCards();
+      renderDashPredChart(pr.data);
+    }
+
+    // Process incidents
+    if (ir.success) {
+      STATE.incidents = ir.data || [];
+      STATE.loaded.incidents = true;
+      renderIncidents();
+      updateAlertBadge();
+    }
+
+    // Process cameras
+    if (cr.success) {
+      STATE.cameras = cr.data || [];
+      STATE.loaded.cameras = true;
+      if (document.getElementById('view-cameras').classList.contains('active')) renderCameras();
+    }
+
+    // Process POIs
+    if (por.success) {
+      STATE.pois = por.data || [];
+      STATE.loaded.pois = true;
+      if (document.getElementById('view-pois').classList.contains('active')) renderPois();
+    }
+
+    // Anomalies in background (non-blocking)
+    fetchAnomalies();
+
+    const el = document.getElementById('last-upd');
+    if (el) el.textContent = `MAJ ${now()}`;
+
+    // Refresh map if visible
+    if (document.getElementById('view-map').classList.contains('active')) {
+      refreshMapMarkers();
+    }
+  } catch (e) {
+    console.error('[DAWA] fetchAll error:', e);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// TOPBAR STATS
+// ════════════════════════════════════════════════════════════
+function updateTopbarStats(s) {
+  const c = Math.round(s.avg_congestion || 0);
+  document.getElementById('ts-cong').textContent  = `${c}%`;
+  document.getElementById('ts-veh').textContent   = (s.total_vehicles || 0).toLocaleString('fr-FR');
+  document.getElementById('ts-speed').textContent = `${s.avg_speed || 0} km/h`;
+  document.getElementById('ts-inc').textContent   = s.active_incidents || 0;
+  document.getElementById('d-veh').textContent    = (s.total_vehicles || 0).toLocaleString('fr-FR');
+  document.getElementById('d-cong').textContent   = `${c}%`;
+  document.getElementById('d-speed').textContent  = `${s.avg_speed || 0} km/h`;
+  document.getElementById('d-inc').textContent    = s.active_incidents || 0;
+  document.getElementById('d-anom').textContent   = STATE.anomalies.length;
+  const col = gcol(c);
+  document.getElementById('ts-cong').style.color  = col;
+  document.getElementById('d-cong').style.color   = col;
+}
+
+// ════════════════════════════════════════════════════════════
+// ZONE RENDERING
+// ════════════════════════════════════════════════════════════
+function renderZoneCards(containerId, list, compact = false) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!list || !list.length) {
+    el.innerHTML = '<div class="col-12" style="color:var(--text-muted);font-size:.8rem">Aucune donnée disponible</div>';
+    return;
+  }
+  el.innerHTML = list.map(z => {
+    const st = z.status || gst(z.congestion);
+    const col = gcol(z.congestion);
+    return `<div class="${compact ? 'col-6 col-lg-4' : 'col-6 col-md-4 col-lg-3'}">
+      <div class="zone-card zone-${st}" onclick="chatSend('État du trafic à ${z.name} ?')">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <div class="z-name">${z.name}</div>
+          <div class="z-badge b-${st}">${st}</div>
+        </div>
+        <div class="z-bar"><div class="z-fill f-${st}" style="width:${z.congestion}%"></div></div>
+        <div class="z-meta">
+          <span>📊 ${z.congestion}%</span>
+          <span>⚡ ${z.speed || 0} km/h</span>
+          <span>🚗 ${(z.vehicles || 0).toLocaleString()}</span>
+        </div>
+        ${!compact ? `<div style="font-size:.62rem;color:var(--text-muted);margin-top:5px">${z.type || 'mixte'}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderZoneGrid() {
+  renderZoneCards('zones-grid', STATE.zones, false);
+}
+
+function filterZones(f, el) {
+  document.querySelectorAll('#view-zones .filter-pill').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const list = f === 'all' ? STATE.zones : STATE.zones.filter(z => (z.status || gst(z.congestion)) === f);
+  renderZoneCards('zones-grid', list, false);
+}
+
+// ════════════════════════════════════════════════════════════
+// PREDICTION RENDERING
+// ════════════════════════════════════════════════════════════
+function renderPredCards() {
+  if (!STATE.predictions) return;
+  const ps = STATE.predictions.predictions || [];
+  const trend = STATE.predictions.trend || 'STABLE';
+  const trendMap = { HAUSSE:'📈 Tendance hausse', BAISSE:'📉 Tendance baisse', STABLE:'➡️ Trafic stable' };
+  const trendCol = { HAUSSE:'var(--accent-red)', BAISSE:'var(--accent)', STABLE:'var(--accent-yellow)' };
+
+  const el = document.getElementById('pred-cards');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="col-12 mb-2">
+      <div class="g-card p-3 d-flex align-items-center gap-3">
+        <div style="font-size:1.5rem">${trend === 'HAUSSE' ? '📈' : trend === 'BAISSE' ? '📉' : '➡️'}</div>
+        <div>
+          <div style="font-weight:700;color:${trendCol[trend]}">${trendMap[trend]}</div>
+          <div style="font-size:.72rem;color:var(--text-muted)">Modèle LSTM · Base: ${STATE.predictions.base_congestion || '--'}% · Mise à jour: ${now()}</div>
+        </div>
+      </div>
+    </div>
+    ${ps.map(p => {
+      const c = gcol(p.congestion);
+      return `<div class="col">
+        <div class="pred-card">
+          <div class="pred-label">${p.label || '+' + p.horizon_min + ' min'}</div>
+          <div class="pred-num" style="color:${c}">${p.congestion}%</div>
+          <div style="font-size:.7rem;font-weight:700;color:${c};margin-top:4px">${p.status || gst(p.congestion)}</div>
+          ${p.confidence ? `<div class="pred-conf" style="color:var(--text-muted)">Confiance : <span style="color:${c}">${p.confidence}%</span></div>` : ''}
+        </div>
+      </div>`;
+    }).join('')}`;
+
+  renderPredFullChart(ps);
+}
+
+function renderDashPredChart(data) {
+  const ps = data.predictions || [];
+  // Defer chart rendering — canvas must be visible/sized
+  requestAnimationFrame(() => {
+  const ctx = document.getElementById('chart-pred');
+  if (!ctx || !ctx.getContext) return;
+  if (STATE.charts.pred) { STATE.charts.pred.destroy(); STATE.charts.pred = null; }
+  STATE.charts.pred = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ps.map(p => p.label || '+' + p.horizon_min + 'min'),
+      datasets: [{
+        label: 'Congestion prévue (%)',
+        data: ps.map(p => p.congestion),
+        borderColor: '#a855f7',
+        backgroundColor: 'rgba(168,85,247,.1)',
+        fill: true, tension: 0.4, pointRadius: 5,
+        pointBackgroundColor: ps.map(p => gcol(p.congestion)),
+        pointBorderColor: 'transparent',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.raw}% congestion` } } },
+      scales: {
+        x: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#4b6080', font:{size:11} } },
+        y: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#4b6080', font:{size:11} }, min:0, max:100 }
+      }
+    }
+  });
+
+  // Pie chart for zone distribution
+  const ctx2 = document.getElementById('chart-zones-pie');
+  if (!ctx2 || !STATE.zones.length) return;
+  if (STATE.charts.pie) STATE.charts.pie.destroy();
+  const counts = { FLUIDE:0, MOYEN:0, DENSE:0, BLOQUE:0 };
+  STATE.zones.forEach(z => { const s = z.status || gst(z.congestion); if (counts[s] !== undefined) counts[s]++; });
+  STATE.charts.pie = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['Fluide', 'Moyen', 'Dense', 'Bloqué'],
+      datasets: [{ data: Object.values(counts), backgroundColor: ['#10b981','#fbbf24','#fb923c','#f43f5e'], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'bottom', labels: { color:'#4b6080', font:{size:11}, padding:12 } } },
+      cutout: '65%'
+    }
+  });
+  }); // end requestAnimationFrame
+}
+
+function renderPredFullChart(ps) {
+  requestAnimationFrame(() => {
+  const ctx = document.getElementById('chart-pred-full');
+  if (!ctx || !ctx.getContext) return;
+  if (STATE.charts.predFull) { STATE.charts.predFull.destroy(); STATE.charts.predFull = null; }
+  STATE.charts.predFull = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ps.map(p => p.label),
+      datasets: [{
+        label: 'Congestion (%)',
+        data: ps.map(p => p.congestion),
+        backgroundColor: ps.map(p => gcol(p.congestion) + '99'),
+        borderColor: ps.map(p => gcol(p.congestion)),
+        borderWidth: 1, borderRadius: 6,
+      }, {
+        label: 'Confiance (%)',
+        data: ps.map(p => p.confidence || 0),
+        backgroundColor: 'rgba(14,165,233,.15)',
+        borderColor: 'rgba(14,165,233,.6)',
+        borderWidth: 1, borderRadius: 6, type:'line', fill:false, tension:0.4,
+        yAxisID: 'y2',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#4b6080' } } },
+      scales: {
+        x: { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#4b6080' } },
+        y:  { grid: { color:'rgba(255,255,255,.04)' }, ticks: { color:'#4b6080' }, min:0, max:100, title:{display:true,text:'Congestion %',color:'#4b6080'} },
+        y2: { position:'right', grid:{display:false}, ticks:{color:'#0ea5e9'}, min:0, max:100, title:{display:true,text:'Confiance %',color:'#0ea5e9'} }
+      }
+    }
+  });
+  }); // end requestAnimationFrame
+}
+
+// ════════════════════════════════════════════════════════════
+// INCIDENTS
+// ════════════════════════════════════════════════════════════
+function renderIncidents() {
+  const list = STATE.incidents.slice(0, 5);
+  const el = document.getElementById('d-incidents');
+  if (!el) return;
+  if (!list.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:.8rem;text-align:center;padding:16px">Aucun incident</div>'; return; }
+  el.innerHTML = list.map(i => incCard(i)).join('');
+  renderAlertsList();
+}
+
+function incCard(i) {
+  return `<div class="inc-card inc-${i.severity || 'MEDIUM'}">
+    <span style="font-size:1.1rem;flex-shrink:0">${INC_ICONS[i.type] || '⚠️'}</span>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+        <span style="font-size:.7rem;font-weight:700;color:var(--accent-orange)">${i.type}</span>
+        <span style="font-size:.6rem;padding:1px 7px;border-radius:999px;background:rgba(244,63,94,.15);color:var(--accent-red)">${i.severity}</span>
+      </div>
+      <div style="font-weight:700;font-size:.8rem">${i.zoneName || i.zone || '—'}</div>
+      <div style="font-size:.72rem;color:var(--text-muted)">${i.description || ''}</div>
+      <div style="display:flex;align-items:center;gap:7px;margin-top:4px;font-size:.63rem;color:var(--text-muted)">
+        <span>${new Date(i.createdAt || Date.now()).toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'})}</span>
+        <button onclick="upvoteInc('${i.id}',this)" style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:4px;padding:1px 7px;cursor:pointer;font-size:.63rem">👍 ${i.upvotes || 0}</button>
+        ${i.status === 'ACTIVE' ? `<button onclick="resolveInc('${i.id}')" style="background:none;border:1px solid #10b981;color:#10b981;border-radius:4px;padding:1px 7px;cursor:pointer;font-size:.63rem">✓ Résolu</button>` : '<span style="color:#10b981">✓ Résolu</span>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function filterAlerts(f, el) {
+  document.querySelectorAll('#view-alerts .filter-pill').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  alertFilter = f;
+  renderAlertsList();
+}
+
+function renderAlertsList() {
+  const el = document.getElementById('alerts-list');
+  if (!el) return;
+  const list = alertFilter === 'all' ? STATE.incidents : STATE.incidents.filter(i => i.status === alertFilter);
+  if (!list.length) {
+    el.innerHTML = '<div style="text-align:center;padding:30px;color:var(--text-muted);font-size:.8rem">Aucun incident dans cette catégorie</div>';
+    return;
+  }
+  el.innerHTML = list.map(i => incCard(i)).join('');
+}
+
+function updateAlertBadge() {
+  const n = STATE.incidents.filter(i => i.status === 'ACTIVE').length;
+  const el = document.getElementById('alert-badge');
+  if (!el) return;
+  el.textContent = n;
+  el.style.display = n > 0 ? 'inline' : 'none';
+}
+
+async function upvoteInc(id, btn) {
+  try {
+    const r = await apiFetch(`/api/incidents/${id}/upvote`, { method:'POST' });
+    if (r.success) { const i = STATE.incidents.find(x => x.id === id); if (i) i.upvotes = r.data.upvotes; btn.textContent = `👍 ${r.data.upvotes}`; }
+  } catch(e) {}
+}
+
+async function resolveInc(id) {
+  try {
+    const r = await apiFetch(`/api/incidents/${id}/resolve`, { method:'PATCH' });
+    if (r.success) {
+      const idx = STATE.incidents.findIndex(i => i.id === id);
+      if (idx >= 0) STATE.incidents[idx] = r.data;
+      renderIncidents(); updateAlertBadge();
+      toast('success', '✅', 'Résolu', 'Incident marqué comme résolu');
+    }
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════════════════════════
+// ANOMALIES
+// ════════════════════════════════════════════════════════════
+async function fetchAnomalies() {
+  try {
+    const r = await apiFetch('/api/anomalies');
+    if (!r.success) return;
+    STATE.anomalies = r.data || [];
+    const el = document.getElementById('anomaly-list');
+    if (!el) return;
+    if (!STATE.anomalies.length) {
+      el.innerHTML = `<div class="g-card p-4 text-center">
+        <div style="font-size:2rem;margin-bottom:8px">✅</div>
+        <div style="font-weight:700;color:var(--accent)">Aucune anomalie détectée</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">Trafic dans les normes · Surveillance active</div>
+      </div>`;
+    } else {
+      el.innerHTML = STATE.anomalies.map(a => `
+        <div class="anom-card">
+          <span class="anom-icon">🔍</span>
+          <div>
+            <div class="anom-title">${a.zone_name || a.zone || 'Zone inconnue'} — ${a.type || 'ANOMALIE'}</div>
+            <div class="anom-msg">${a.message || a.description || ''}</div>
+            <div class="anom-time"><i class="bi bi-clock me-1"></i>${now()} · Sévérité : <span style="color:var(--accent-red)">${a.severity || 'HIGH'}</span></div>
+          </div>
+        </div>`).join('');
+    }
+    if (document.getElementById('d-anom')) document.getElementById('d-anom').textContent = STATE.anomalies.length;
+  } catch(e) {
+    const el = document.getElementById('anomaly-list');
+    if (el) el.innerHTML = '<div class="g-card p-3" style="color:var(--text-muted)">Erreur de chargement des anomalies</div>';
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// CAMERAS
+// ════════════════════════════════════════════════════════════
+// Camera canvas simulations
+const CAM_CANVASES = {};
+const CAM_VEHICLES = {};
+
+function renderCameras() {
+  const el = document.getElementById('cam-grid');
+  if (!el || !STATE.cameras.length) return;
+
+  el.innerHTML = STATE.cameras.map(c => {
+    const zdata = STATE.zones.find(z => z.id === c.zone) || {};
+    const cong  = Math.round(zdata.congestion || c.congestion || 0);
+    const col   = cong < 30 ? '#10b981' : cong < 60 ? '#fbbf24' : cong < 80 ? '#fb923c' : '#f43f5e';
+    const light = trafficLights[c.zone] || (cong >= 75 ? 'ROUGE' : cong >= 50 ? 'JAUNE' : 'VERT');
+    const lCol  = light === 'ROUGE' ? '#f43f5e' : light === 'JAUNE' ? '#fbbf24' : '#00ff88';
+
+    if (c.status === 'ACTIVE') {
+      return `<div class="col-6 col-md-4 col-lg-4">
+        <div class="cam-card">
+          <div class="cam-screen cam-screen-live" style="position:relative;height:130px">
+            <canvas id="cam-${c.id}" width="300" height="130"
+              style="width:100%;height:100%;position:absolute;top:0;left:0"></canvas>
+            <div class="cam-scanline"></div>
+            <!-- HUD overlay -->
+            <div style="position:absolute;top:6px;left:8px;display:flex;align-items:center;gap:5px;z-index:2">
+              <span style="background:rgba(244,63,94,.85);color:#fff;font-size:.58rem;font-weight:700;padding:1px 6px;border-radius:3px">● REC</span>
+              <span style="background:rgba(0,0,0,.6);color:${col};font-size:.58rem;padding:1px 6px;border-radius:3px">${cong}%</span>
+            </div>
+            <!-- Traffic light HUD -->
+            <div style="position:absolute;top:6px;right:8px;z-index:2;background:rgba(0,0,0,.7);border-radius:4px;padding:3px 2px;display:flex;flex-direction:column;gap:2px;align-items:center">
+              <div style="width:7px;height:7px;border-radius:50%;background:${light==='ROUGE'?'#f43f5e':'#1a0a0a'};${light==='ROUGE'?'box-shadow:0 0 6px #f43f5e':''}"></div>
+              <div style="width:7px;height:7px;border-radius:50%;background:${light==='JAUNE'?'#fbbf24':'#1a0e00'};${light==='JAUNE'?'box-shadow:0 0 6px #fbbf24':''}"></div>
+              <div style="width:7px;height:7px;border-radius:50%;background:${light==='VERT'?'#00ff88':'#001a0a'};${light==='VERT'?'box-shadow:0 0 6px #00ff88':''}"></div>
+            </div>
+            <!-- Vehicle count -->
+            <div style="position:absolute;bottom:6px;left:8px;z-index:2;background:rgba(0,0,0,.65);color:${col};font-size:.6rem;padding:2px 7px;border-radius:3px;font-weight:700">
+              🚗 ${c.vehicles || 0} véhicules
+            </div>
+            <!-- Detection boxes placeholder -->
+            <div style="position:absolute;bottom:6px;right:8px;z-index:2;background:rgba(14,165,233,.15);color:#0ea5e9;font-size:.58rem;padding:2px 7px;border-radius:3px">
+              ${c.model || 'YOLOv8'}
+            </div>
+          </div>
+          <div class="cam-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <div style="font-weight:700;font-size:.82rem">${c.name}</div>
+              <span class="cam-status-live">● LIVE</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:.67rem;color:var(--text-muted)">
+              <span>${c.fps || 30} fps · ${c.model || 'YOLOv8'}</span>
+              <span style="color:${lCol};font-weight:700">FEU: ${light}</span>
+            </div>
+            <div style="font-size:.63rem;color:var(--text-muted);margin-top:3px">Zone: ${(c.zone||'').toUpperCase()} · Douala</div>
+          </div>
+        </div>
+      </div>`;
+    } else {
+      return `<div class="col-6 col-md-4 col-lg-4">
+        <div class="cam-card">
+          <div class="cam-screen" style="height:130px">
+            <div class="cam-overlay"><div style="font-size:1.5rem;opacity:.25">📷</div><div style="font-size:.65rem;color:var(--text-muted);margin-top:4px">HORS LIGNE</div></div>
+          </div>
+          <div class="cam-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <div style="font-weight:700;font-size:.82rem">${c.name}</div>
+              <span class="cam-status-off">OFFLINE</span>
+            </div>
+            <div style="font-size:.67rem;color:var(--text-muted)">Zone: ${(c.zone||'').toUpperCase()}</div>
+          </div>
+        </div>
+      </div>`;
+    }
+  }).join('');
+
+  // Start canvas animations for live cameras
+  STATE.cameras.forEach(c => {
+    if (c.status !== 'ACTIVE') return;
+    const canvas = document.getElementById(`cam-${c.id}`);
+    if (!canvas) return;
+    if (!CAM_VEHICLES[c.id]) CAM_VEHICLES[c.id] = initCamVehicles(c);
+    if (CAM_CANVASES[c.id]) cancelAnimationFrame(CAM_CANVASES[c.id]);
+    animateCam(c.id, canvas);
+  });
+}
+
+function initCamVehicles(cam) {
+  const count = 3 + Math.floor(Math.random() * 4);
+  return Array.from({length: count}, () => ({
+    x: Math.random() * 280,
+    y: 40 + Math.random() * 60,
+    speed: 0.3 + Math.random() * 0.8,
+    width: 18 + Math.random() * 10,
+    color: ['#e2e8f0','#94a3b8','#cbd5e1','#fbbf24','#fb923c'][Math.floor(Math.random()*5)],
+    dir: Math.random() > 0.5 ? 1 : -1,
+    stopped: false,
+    lane: Math.floor(Math.random() * 3),
+  }));
+}
+
+function animateCam(camId, canvas) {
+  const ctx  = canvas.getContext('2d');
+  const W    = canvas.width;
+  const H    = canvas.height;
+  const cam  = STATE.cameras.find(c => c.id === camId);
+  const vehs = CAM_VEHICLES[camId];
+  if (!cam || !vehs) return;
+
+  function draw() {
+    // Background — dark road
+    ctx.fillStyle = '#060c18';
+    ctx.fillRect(0, 0, W, H);
+
+    // Road lanes
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    [35, 65, 95].forEach(y => {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    });
+
+    // Lane dashes
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.setLineDash([12, 10]);
+    ctx.lineWidth = 1;
+    [50, 80].forEach(y => {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    // Get traffic light state
+    const light = trafficLights[cam.zone] || 'VERT';
+    const isRed = light === 'ROUGE' || ambulanceActive;
+    const stopLine = W * 0.65;
+
+    // Stop line
+    if (isRed) {
+      ctx.strokeStyle = 'rgba(244,63,94,0.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(stopLine, 25); ctx.lineTo(stopLine, 105); ctx.stroke();
+    }
+
+    // Update & draw vehicles
+    vehs.forEach(v => {
+      const shouldStop = isRed && v.dir === 1 && v.x >= stopLine - 25;
+      v.stopped = shouldStop;
+
+      if (!v.stopped) {
+        v.x += v.speed * v.dir;
+        if (v.x > W + 20)  v.x = -25;
+        if (v.x < -25) v.x = W + 20;
+      }
+
+      const laneY = 38 + v.lane * 30;
+
+      // Vehicle shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fillRect(v.x - v.width/2 + 2, laneY + 5, v.width, 6);
+
+      // Vehicle body
+      ctx.fillStyle = v.color;
+      ctx.beginPath();
+      ctx.roundRect(v.x - v.width/2, laneY - 3, v.width, 10, 2);
+      ctx.fill();
+
+      // Windshield glint
+      ctx.fillStyle = 'rgba(14,165,233,0.5)';
+      ctx.fillRect(v.x - v.width/2 + 2, laneY - 2, v.width * 0.35, 4);
+
+      // Headlights / taillights
+      if (v.dir === 1) {
+        ctx.fillStyle = '#fffde7';
+        ctx.fillRect(v.x + v.width/2 - 2, laneY, 2, 4);
+      } else {
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(v.x - v.width/2, laneY, 2, 4);
+      }
+
+      // Detection box (YOLOv8 style)
+      ctx.strokeStyle = 'rgba(0,255,136,0.6)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(v.x - v.width/2 - 2, laneY - 5, v.width + 4, 16);
+      ctx.fillStyle = 'rgba(0,255,136,0.7)';
+      ctx.font = '7px monospace';
+      ctx.fillText('car', v.x - v.width/2, laneY - 6);
+    });
+
+    // Grid overlay (surveillance style)
+    ctx.strokeStyle = 'rgba(14,165,233,0.04)';
+    ctx.lineWidth = 0.5;
+    for (let x = 0; x < W; x += 20) {
+      ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+    }
+
+    CAM_CANVASES[camId] = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// ════════════════════════════════════════════════════════════
+// POIS
+// ════════════════════════════════════════════════════════════
+function renderPois() {
+  const el = document.getElementById('poi-grid');
+  if (!el || !STATE.pois.length) return;
+  el.innerHTML = STATE.pois.map(p => `
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="poi-card">
+        <div class="poi-icon">${POI_ICONS[p.type] || '📍'}</div>
+        <div class="poi-name">${p.name}</div>
+        <div class="poi-type">${p.type}</div>
+        ${p.phone ? `<div style="font-size:.72rem;color:var(--accent-blue);margin-top:6px"><i class="bi bi-telephone me-1"></i>${p.phone}</div>` : ''}
+        ${p.hours ? `<div style="font-size:.7rem;color:var(--text-muted)"><i class="bi bi-clock me-1"></i>${p.hours}</div>` : ''}
+        ${p.price_xaf ? `<div style="font-size:.7rem;color:var(--accent-yellow)">💰 ${p.price_xaf} FCFA/L</div>` : ''}
+        <div style="font-size:.62rem;color:var(--text-muted);margin-top:6px">Zone : ${(p.zone || '').toUpperCase()}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════════════════════════════
+// ROUTE
+// ════════════════════════════════════════════════════════════
+function fillRouteSelects() {
+  ['r-from', 'r-to'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || el.options.length > 0) return;
+    STATE.zones.forEach(z => {
+      const o = document.createElement('option');
+      o.value = z.id; o.textContent = z.name;
+      el.appendChild(o);
+    });
+  });
+  const rto = document.getElementById('r-to');
+  if (rto && rto.options.length > 2) rto.selectedIndex = 2;
+}
+
+async function calcRoute() {
+  const frm = document.getElementById('r-from').value;
+  const to  = document.getElementById('r-to').value;
+  const emg = document.getElementById('r-emg').checked;
+  const alt = document.getElementById('r-alt').checked;
+  const el  = document.getElementById('route-result');
+  if (frm === to) { toast('warn', '⚠️', 'Erreur', 'Départ et arrivée identiques'); return; }
+  el.innerHTML = `<div class="g-card p-4 text-center"><span class="loader-dot"></span><span class="loader-dot"></span><span class="loader-dot"></span><div style="color:var(--text-muted);font-size:.8rem;margin-top:8px">Calcul A* en cours…</div></div>`;
+  try {
+    const r = await apiFetch(`/api/route?from=${frm}&to=${to}${emg ? '&emergency=1' : ''}`);
+    if (!r.success) { el.innerHTML = `<div class="g-card p-4" style="color:var(--accent-red)">${r.error || 'Erreur de calcul'}</div>`; return; }
+    const d = r.data;
+    const path = d.pathDetails || d.path_details || [];
+    const pathHtml = path.map((p, i) => `${i > 0 ? '<span class="r-arrow">→</span>' : ''}<span class="r-stop" style="border-color:${gcol(p.congestion)}">${p.name}</span>`).join('');
+    let altHtml = '';
+    if (alt && d.alternatives && d.alternatives.length) {
+      altHtml = `<div style="margin-top:16px"><div style="font-size:.75rem;color:var(--text-muted);font-weight:700;margin-bottom:8px">Itinéraires alternatifs :</div>
+        ${d.alternatives.map(a => `<div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;margin-bottom:6px;font-size:.75rem">
+          <div style="color:var(--text-muted)">${a.note || 'Alternatif'}</div>
+          <div style="color:var(--accent-blue);margin-top:3px">⏱️ ${a.time_min || '?'} min · 📏 ${a.distance_km || '?'} km · 📊 ${a.avg_congestion || '?'}%</div>
+        </div>`).join('')}
+      </div>`;
+    }
+    el.innerHTML = `<div class="route-result">
+      <div style="font-weight:800;font-size:.95rem;margin-bottom:10px">${d.from_name || frm} → ${d.to_name || to}${emg ? ' <span style="color:var(--accent-red);font-size:.8rem">⚡ URGENCE</span>' : ''}</div>
+      <div class="route-path">${pathHtml}</div>
+      <div class="row g-2 mt-2">
+        <div class="col-4"><div class="g-card text-center p-3"><div style="font-size:1.3rem;font-weight:800;color:var(--accent)">⏱️ ${d.time_min || '?'} min</div><div style="font-size:.65rem;color:var(--text-muted);margin-top:3px">Durée estimée</div></div></div>
+        <div class="col-4"><div class="g-card text-center p-3"><div style="font-size:1.3rem;font-weight:800;color:var(--accent-blue)">📏 ${d.distance_km || '?'} km</div><div style="font-size:.65rem;color:var(--text-muted);margin-top:3px">Distance</div></div></div>
+        <div class="col-4"><div class="g-card text-center p-3"><div style="font-size:1.3rem;font-weight:800;color:${gcol(d.avg_congestion || 0)}">📊 ${d.avg_congestion || '?'}%</div><div style="font-size:.65rem;color:var(--text-muted);margin-top:3px">Congestion moy.</div></div></div>
+      </div>
+      <div style="font-size:.68rem;color:var(--text-muted);margin-top:10px"><i class="bi bi-cpu me-1"></i>Algorithme A* · IA locale · 0 FCFA</div>
+      ${altHtml}
+    </div>`;
+    chatSend(`Itinéraire ${d.from_name || frm} → ${d.to_name || to} : ${d.time_min} min, ${d.distance_km} km, congestion ${d.avg_congestion}%. Conseils pour ce trajet ?`);
+  } catch(e) {
+    el.innerHTML = `<div class="g-card p-4" style="color:var(--accent-red)">Erreur : ${e.message}</div>`;
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const v = document.getElementById(`view-${id}`);
+  if (v) v.classList.add('active');
+  const nav = document.querySelector(`[data-view="${id}"]`);
+  if (nav) nav.classList.add('active');
+
+  // Force render on view switch
+  switch(id) {
+    case 'map':
+      setTimeout(() => {
+        initMap();
+        if (mapInstance) {
+          mapInstance.invalidateSize();
+          if (STATE.zones.length) { drawZoneMarkers(); updateMapStats(); }
+          // Launch pending ambulance if any
+          if (window._pendingAmbulance) {
+            const pa = window._pendingAmbulance;
+            window._pendingAmbulance = null;
+            setTimeout(() => launchAmbulanceOnMap(pa.from, pa.to, pa.path), 500);
+          }
+        }
+      }, 150);
+      break;
+    case 'zones':
+      if (STATE.loaded.zones) renderZoneGrid(); else fetchAll();
+      break;
+    case 'predict':
+      if (STATE.loaded.predictions) renderPredCards();
+      apiFetch('/api/traffic/predict').then(r => { if (r.success) { STATE.predictions = r.data; renderPredCards(); } }).catch(() => {});
+      break;
+    case 'anomalies':
+      fetchAnomalies();
+      break;
+    case 'cameras':
+      apiFetch('/api/cameras').then(r => { if (r.success) { STATE.cameras = r.data; renderCameras(); } }).catch(() => renderCameras());
+      break;
+    case 'pois':
+      if (STATE.loaded.pois) renderPois();
+      break;
+    case 'alerts':
+      renderAlertsList();
+      break;
+    case 'route':
+      fillRouteSelects();
+      break;
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+// MODALS
+// ════════════════════════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModals()  { document.querySelectorAll('.dawa-modal').forEach(m => m.classList.remove('open')); }
+
+async function submitInc() {
+  const body = {
+    type: document.getElementById('m-inc-type').value,
+    zone: document.getElementById('m-inc-zone').value,
+    severity: document.getElementById('m-inc-sev').value,
+    description: document.getElementById('m-inc-desc').value || 'Signalement communautaire'
+  };
+  try {
+    const r = await apiFetch('/api/incidents', { method:'POST', body:JSON.stringify(body) });
+    if (r.success) {
+      STATE.incidents.unshift(r.data);
+      renderIncidents(); updateAlertBadge(); closeModals();
+      document.getElementById('m-inc-desc').value = '';
+      toast('warn', '⚠️', 'Signalé !', `${body.type} signalé à ${body.zone.toUpperCase()}`);
+    } else {
+      alert('Erreur : ' + (r.error || 'Inconnue'));
+    }
+  } catch(e) { alert('Erreur connexion : ' + e.message); }
+}
+
+async function submitEmg() {
+  const body = {
+    type: document.getElementById('m-emg-type').value,
+    fromZone: document.getElementById('m-emg-from').value,
+    toZone: document.getElementById('m-emg-to').value
+  };
+  try {
+    const r = await apiFetch('/api/emergency/trigger', { method:'POST', body:JSON.stringify(body) });
+    if (r.success) {
+      closeModals();
+      toast('emer', '🚨', `URGENCE ${r.data.type}`, `${r.data.fromName} → ${r.data.toName} · ETA ${r.data.etaMinutes} min · Unités notifiées`);
+      // Trigger ambulance animation on map
+      const pathZones = (r.data.route && r.data.route.path) ? r.data.route.path : [body.fromZone, body.toZone];
+      if (document.getElementById('view-map').classList.contains('active')) {
+        launchAmbulanceOnMap(body.fromZone, body.toZone, pathZones);
+      } else {
+        // Store for when user opens map
+        window._pendingAmbulance = { from: body.fromZone, to: body.toZone, path: pathZones };
+        toast('info', '🗺️', 'Voir la carte', "Ouvrez la carte pour voir le couloir d'urgence");
+      }
+    } else {
+      alert('Erreur : ' + (r.error || 'Inconnue'));
+    }
+  } catch(e) { alert('Erreur connexion : ' + e.message); }
+}
+
+// ════════════════════════════════════════════════════════════
+// CHAT
+// ════════════════════════════════════════════════════════════
+async function chatSend(msg) {
+  const inp = document.getElementById('chat-input');
+  const text = msg || inp.value.trim();
+  if (!text) return;
+  if (inp) inp.value = '';
+
+  // Make sure chat view is accessible (don't auto-navigate, just add message)
+  chatAppend('user', text);
+
+  const tid = 'typing-' + Date.now();
+  chatTyping(tid);
+  const btn = document.getElementById('chat-send');
+  if (btn) btn.disabled = true;
+
+  try {
+    const r = await apiFetch('/api/chat', { method:'POST', body:JSON.stringify({ message: text }) });
+    chatRemove(tid);
+    chatAppend('bot', r.response || 'Désolé, erreur.', r.ia);
+    if (r.suggestions) {
+      const sb = document.getElementById('chat-sugg');
+      if (sb) sb.innerHTML = r.suggestions.map(s => `<div class="chat-sugg" onclick="chatSend(this.textContent)">${s}</div>`).join('');
+    }
+  } catch(e) {
+    chatRemove(tid);
+    chatAppend('bot', '❌ Impossible de joindre DAWA. Vérifiez que le serveur tourne.');
+  }
+  if (btn) btn.disabled = false;
+}
+
+function chatAppend(role, text, ia = '') {
+  const el = document.getElementById('chat-messages');
+  if (!el) return;
+  const d = document.createElement('div');
+  d.className = `chat-msg ${role}`;
+  d.innerHTML = `${role === 'bot' ? '<div class="chat-av">🤖</div>' : ''}
+    <div>
+      <div class="chat-bubble">${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>
+      ${ia && role === 'bot' ? `<div class="chat-ia-tag">⚡ ${ia}</div>` : ''}
+      <div class="chat-meta">${now()}</div>
+    </div>`;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+function chatTyping(id) {
+  const el = document.getElementById('chat-messages');
+  if (!el) return;
+  const d = document.createElement('div');
+  d.className = 'chat-msg bot'; d.id = id;
+  d.innerHTML = '<div class="chat-av">🤖</div><div class="chat-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+function chatRemove(id) { const e = document.getElementById(id); if (e) e.remove(); }
+
+// ════════════════════════════════════════════════════════════
+// TOASTS
+// ════════════════════════════════════════════════════════════
+function toast(type, icon, title, msg) {
+  const tc = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast-item t-${type}`;
+  t.innerHTML = `<span style="font-size:1.1rem;flex-shrink:0">${icon}</span>
+    <div><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  tc.appendChild(t);
+  setTimeout(() => { t.classList.add('toast-fade'); setTimeout(() => t.remove(), 350); }, 4000);
+}
+
+// ════════════════════════════════════════════════════════════
+// CLOSE MODALS ON BACKDROP CLICK
+// ════════════════════════════════════════════════════════════
+document.querySelectorAll('.dawa-modal').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) closeModals(); });
+});
+
+// ════════════════════════════════════════════════════════════
+// MAP — Leaflet · Douala · Feux Arduino · Véhicules · Ambulance
+// ════════════════════════════════════════════════════════════
+
+const ZONE_COORDS = {
+  akwa:     { lat:4.0534, lng:9.6985, name:'AKWA',              type:'commercial',    arduino:true  },
+  bonanjo:  { lat:4.0456, lng:9.7023, name:'BONANJO',           type:'administratif', arduino:true  },
+  ndokoti:  { lat:4.0612, lng:9.7210, name:'NDOKOTI',           type:'carrefour',     arduino:true  },
+  bepanda:  { lat:4.0720, lng:9.7350, name:'BEPANDA',           type:'résidentiel',   arduino:false },
+  deido:    { lat:4.0680, lng:9.7080, name:'DEIDO',             type:'mixte',         arduino:true  },
+  bonaberi: { lat:4.0780, lng:9.6580, name:'BONABÉRI',          type:'industriel',    arduino:false },
+  logbaba:  { lat:4.0320, lng:9.7450, name:'LOGBABA',           type:'résidentiel',   arduino:false },
+  makepe:   { lat:4.0850, lng:9.7520, name:'MAKEPE',            type:'résidentiel',   arduino:false },
+  cite:     { lat:4.0420, lng:9.7320, name:'CITÉ DES PALMIERS', type:'résidentiel',   arduino:false },
+  yassa:    { lat:4.0180, lng:9.7680, name:'YASSA',             type:'périphérique',  arduino:false },
+  pk12:     { lat:4.1050, lng:9.7780, name:'PK 12',             type:'périphérique',  arduino:false },
+  mboppi:   { lat:4.0560, lng:9.7140, name:'MBOPPI',            type:'mixte',         arduino:false },
+};
+
+const ROAD_CONNECTIONS = [
+  ['akwa','bonanjo'],['akwa','deido'],['akwa','mboppi'],['akwa','bonaberi'],
+  ['bonanjo','deido'],['bonanjo','mboppi'],
+  ['ndokoti','bepanda'],['ndokoti','deido'],['ndokoti','mboppi'],['ndokoti','cite'],
+  ['bepanda','makepe'],['bepanda','pk12'],
+  ['deido','mboppi'],
+  ['bonaberi','logbaba'],
+  ['logbaba','yassa'],['logbaba','cite'],
+  ['makepe','pk12'],['makepe','ndokoti'],
+  ['cite','mboppi'],['cite','deido'],
+  ['yassa','pk12'],
+];
+
+const POI_LOCATIONS = [
+  { lat:4.0512, lng:9.7050, name:'Hôpital Général de Douala', icon:'🏥', type:'hospital' },
+  { lat:4.0490, lng:9.7010, name:'Commissariat Central',      icon:'👮', type:'police'   },
+  { lat:4.0545, lng:9.6995, name:'Station Total Akwa',         icon:'⛽', type:'fuel'     },
+  { lat:4.0061, lng:9.7193, name:'Aéroport International',    icon:'✈️', type:'airport'  },
+  { lat:4.0403, lng:9.6884, name:'Port Autonome de Douala',   icon:'🚢', type:'port'     },
+  { lat:4.0580, lng:9.7100, name:'Marché Central',             icon:'🏪', type:'market'  },
+];
+
+// ── MAP STATE ──
+let mapInstance      = null;
+let mapMarkers       = {};
+let mapRoadLines     = [];
+let mapPoiMarkers    = [];
+let showRoutesFlag   = false;
+let showPoisFlag     = false;
+let currentMapFilter = 'all';
+
+// ── VEHICLE SIMULATION STATE ──
+let vehicleMarkers   = [];
+let vehicleInterval  = null;
+const MAX_VEHICLES   = 18;
+
+// ── AMBULANCE STATE ──
+let ambulancePath    = [];
+let ambulanceMarker  = null;
+let ambulanceLine    = null;
+let ambulanceStep    = 0;
+let ambulanceAnim    = null;
+let ambulanceActive  = false;
+let ambulanceFromZone = null;
+let ambulanceToZone   = null;
+
+// ── TRAFFIC LIGHT STATE (mirrors Arduino) ──
+let trafficLights = {
+  akwa: 'VERT', bonanjo: 'VERT', ndokoti: 'VERT', deido: 'VERT'
+};
+
+// ════════════════════════════════════════════
+// INIT MAP
+// ════════════════════════════════════════════
+function initMap() {
+  if (mapInstance) return;
+
+  mapInstance = L.map('map', {
+    center: [4.0580, 9.7080],
+    zoom: 13,
+    zoomControl: true,
+    attributionControl: false,
+  });
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    className: 'map-tiles'
+  }).addTo(mapInstance);
+
+  L.control.attribution({ prefix: '© DAWA · Traffic Intelligence · Douala' }).addTo(mapInstance);
+
+  drawRoads();
+  drawZoneMarkers();
+  drawPOIs();
+  startVehicleSimulation();
+  updateMapStats();
+}
+
+// ════════════════════════════════════════════
+// ROADS
+// ════════════════════════════════════════════
+function drawRoads() {
+  mapRoadLines.forEach(l => l.remove());
+  mapRoadLines = [];
+  ROAD_CONNECTIONS.forEach(([a, b]) => {
+    const za = ZONE_COORDS[a], zb = ZONE_COORDS[b];
+    if (!za || !zb) return;
+    const line = L.polyline([[za.lat, za.lng],[zb.lat, zb.lng]], {
+      color: 'rgba(14,165,233,0.25)',
+      weight: 2,
+      dashArray: '5 6',
+      interactive: false,
+    });
+    if (showRoutesFlag) line.addTo(mapInstance);
+    mapRoadLines.push(line);
+  });
+}
+
+// ════════════════════════════════════════════
+// ZONE MARKERS with Traffic Lights
+// ════════════════════════════════════════════
+function getTrafficLightHTML(zoneId, congestion) {
+  const coord = ZONE_COORDS[zoneId];
+  if (!coord || !coord.arduino) return '';
+  const light = trafficLights[zoneId] || lightFromCong(congestion);
+  const rOn = light === 'ROUGE'  ? '#f43f5e' : '#1a0a0a';
+  const yOn = light === 'JAUNE'  ? '#fbbf24' : '#1a0e00';
+  const gOn = light === 'VERT'   ? '#00ff88' : '#001a0a';
+  const glow = light === 'ROUGE' ? '0 0 8px #f43f5e' : light === 'JAUNE' ? '0 0 8px #fbbf24' : '0 0 8px #00ff88';
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:1px;background:#111;border:1px solid #333;border-radius:4px;padding:3px 2px;margin-top:3px">
+    <div style="width:8px;height:8px;border-radius:50%;background:${rOn};box-shadow:${light==='ROUGE'?glow:'none'}"></div>
+    <div style="width:8px;height:8px;border-radius:50%;background:${yOn};box-shadow:${light==='JAUNE'?glow:'none'}"></div>
+    <div style="width:8px;height:8px;border-radius:50%;background:${gOn};box-shadow:${light==='VERT'?glow:'none'}"></div>
+  </div>`;
+}
+
+function lightFromCong(c) {
+  return c >= 75 ? 'ROUGE' : c >= 50 ? 'JAUNE' : 'VERT';
+}
+
+function drawZoneMarkers() {
+  Object.values(mapMarkers).forEach(m => { if (m.remove) m.remove(); });
+  mapMarkers = {};
+
+  Object.entries(ZONE_COORDS).forEach(([id, coord]) => {
+    const traffic  = STATE.zones.find(z => z.id === id) || {};
+    const cong     = traffic.congestion || 0;
+    const speed    = traffic.speed      || '--';
+    const vehicles = traffic.vehicles   || 0;
+    const st       = traffic.status     || lightFromCong(cong);
+    const col      = gcol(cong);
+    const light    = lightFromCong(cong);
+    if (coord.arduino) trafficLights[id] = light;
+
+    // Circle radius proportional to congestion
+    const radius = 220 + (cong / 100) * 280;
+    const circle = L.circle([coord.lat, coord.lng], {
+      radius, fillColor: col, fillOpacity: 0.18,
+      color: col, weight: 1.5, opacity: 0.6,
+      interactive: true,
+    }).addTo(mapInstance);
+
+    // Zone label icon
+    const tlHtml = getTrafficLightHTML(id, cong);
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="
+        background:rgba(5,8,15,0.93);
+        border:1.5px solid ${col};
+        border-radius:9px;padding:5px 9px;
+        font-size:10.5px;font-weight:700;color:${col};
+        white-space:nowrap;cursor:pointer;
+        box-shadow:0 0 14px ${col}33;
+        display:flex;align-items:center;gap:6px;
+      ">
+        <div>
+          <div>${coord.name}</div>
+          <div style="font-size:9px;color:rgba(255,255,255,.45);font-weight:400">${cong}% · ${speed} km/h</div>
+        </div>
+        ${tlHtml}
+      </div>`,
+      iconAnchor: [0, 0],
+    });
+
+    const marker = L.marker([coord.lat, coord.lng], { icon, zIndexOffset: 100 }).addTo(mapInstance);
+
+    // Rich popup
+    const vehCount = typeof vehicles === 'number' ? vehicles.toLocaleString('fr-FR') : vehicles;
+    marker.bindPopup(`
+      <div style="background:#0c1220;border:1.5px solid ${col};border-radius:10px;overflow:hidden;min-width:210px;font-family:'Segoe UI',sans-serif">
+        <div style="padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:700;font-size:.88rem;color:${col}">${coord.name}</span>
+          <span style="font-size:.65rem;padding:2px 8px;background:${col}22;border:1px solid ${col}44;border-radius:999px;color:${col}">${st}</span>
+        </div>
+        <div style="padding:10px 14px;font-size:.74rem">
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="color:#4b6080">📊 Congestion</span><strong style="color:${col}">${cong}%</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="color:#4b6080">⚡ Vitesse</span><strong style="color:#e2e8f0">${speed} km/h</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="color:#4b6080">🚗 Véhicules</span><strong style="color:#e2e8f0">${vehCount}</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#4b6080">🏷️ Type</span><strong style="color:#e2e8f0">${coord.type}</strong></div>
+          ${coord.arduino ? `<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span style="color:#4b6080">🚦 Feu Arduino</span><strong style="color:${col}">${light}</strong></div>` : ''}
+          <div style="height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin-bottom:10px"><div style="height:100%;width:${cong}%;background:${col};transition:width .6s"></div></div>
+          <div style="text-align:center">
+            <span onclick="chatSend('État du trafic à ${coord.name} ?')" style="cursor:pointer;font-size:.68rem;color:#0ea5e9;border:1px solid rgba(14,165,233,.3);padding:3px 10px;border-radius:999px">Demander à DAWA →</span>
+          </div>
+        </div>
+      </div>`, { maxWidth:260, className:'dawa-popup-wrapper' });
+
+    circle.on('click', () => marker.openPopup());
+    mapMarkers[id]           = marker;
+    mapMarkers[id + '_circ'] = circle;
+  });
+}
+
+// ════════════════════════════════════════════
+// VEHICLE SIMULATION
+// ════════════════════════════════════════════
+const VEHICLE_ICONS = ['🚗','🚕','🚙','🚌','🚎','🏎️','🚐'];
+
+function spawnVehicle() {
+  const zoneIds = Object.keys(ZONE_COORDS);
+  const fromId  = zoneIds[Math.floor(Math.random() * zoneIds.length)];
+  const toId    = zoneIds[Math.floor(Math.random() * zoneIds.length)];
+  if (fromId === toId) return null;
+  const from = ZONE_COORDS[fromId];
+  const to   = ZONE_COORDS[toId];
+
+  // Random offset so vehicles don't overlap exactly
+  const jitter = () => (Math.random() - 0.5) * 0.008;
+  const startLat = from.lat + jitter();
+  const startLng = from.lng + jitter();
+  const endLat   = to.lat   + jitter();
+  const endLng   = to.lng   + jitter();
+
+  const icon_ch = VEHICLE_ICONS[Math.floor(Math.random() * VEHICLE_ICONS.length)];
+  const icon = L.divIcon({
+    className: '',
+    html: `<div style="font-size:14px;filter:drop-shadow(0 0 4px rgba(0,255,136,.4))">${icon_ch}</div>`,
+    iconAnchor: [8, 8],
+  });
+
+  // Get the traffic light for the zone the vehicle is entering
+  const destLight = trafficLights[toId] || 'VERT';
+  const isStopped = destLight === 'ROUGE';
+
+  const marker = L.marker([startLat, startLng], { icon, zIndexOffset: 200 }).addTo(mapInstance);
+
+  return {
+    marker, fromId, toId,
+    startLat, startLng, endLat, endLng,
+    progress: 0,
+    speed: 0.002 + Math.random() * 0.003,
+    stopped: isStopped,
+    stopAt: 0.85 + Math.random() * 0.1, // Stop near destination
+  };
+}
+
+function updateVehicles() {
+  if (!mapInstance) return;
+
+  // Spawn new vehicles if needed
+  while (vehicleMarkers.length < MAX_VEHICLES) {
+    const v = spawnVehicle();
+    if (v) vehicleMarkers.push(v);
+  }
+
+  // Update positions
+  const toRemove = [];
+  vehicleMarkers.forEach((v, i) => {
+    // Check if stopped at red light
+    const destLight = trafficLights[v.toId] || 'VERT';
+    v.stopped = destLight === 'ROUGE' && v.progress >= v.stopAt;
+
+    // Emergency corridor — stop all non-ambulance vehicles
+    if (ambulanceActive && v.fromId !== ambulanceFromZone) {
+      v.stopped = true;
+    }
+
+    if (!v.stopped) {
+      v.progress = Math.min(1, v.progress + v.speed);
+    }
+
+    // Interpolate position
+    const lat = v.startLat + (v.endLat - v.startLat) * v.progress;
+    const lng = v.startLng + (v.endLng - v.startLng) * v.progress;
+    v.marker.setLatLng([lat, lng]);
+
+    if (v.progress >= 1) toRemove.push(i);
+  });
+
+  // Remove completed vehicles (reverse order)
+  toRemove.reverse().forEach(i => {
+    vehicleMarkers[i].marker.remove();
+    vehicleMarkers.splice(i, 1);
+  });
+}
+
+function startVehicleSimulation() {
+  if (vehicleInterval) clearInterval(vehicleInterval);
+  vehicleInterval = setInterval(updateVehicles, 120);
+}
+
+function stopVehicleSimulation() {
+  if (vehicleInterval) clearInterval(vehicleInterval);
+  vehicleInterval = null;
+}
+
+// ════════════════════════════════════════════
+// AMBULANCE PATH ANIMATION
+// ════════════════════════════════════════════
+function launchAmbulanceOnMap(fromZone, toZone, pathZones) {
+  if (!mapInstance) return;
+
+  // Clear previous ambulance
+  clearAmbulance();
+
+  ambulanceActive   = true;
+  ambulanceFromZone = fromZone;
+  ambulanceToZone   = toZone;
+  ambulancePath     = pathZones || [fromZone, toZone];
+  ambulanceStep     = 0;
+
+  // Update traffic lights: green for path zones, red for others
+  Object.keys(trafficLights).forEach(z => {
+    trafficLights[z] = ambulancePath.includes(z) ? 'VERT' : 'ROUGE';
+  });
+  refreshZoneMarkersLight();
+
+  // Build polyline coordinates
+  const coords = ambulancePath
+    .filter(z => ZONE_COORDS[z])
+    .map(z => [ZONE_COORDS[z].lat, ZONE_COORDS[z].lng]);
+
+  if (coords.length < 2) return;
+
+  // Animated dashed line — the route
+  ambulanceLine = L.polyline(coords, {
+    color: '#00ff88',
+    weight: 4,
+    opacity: 0.9,
+    dashArray: '10 6',
+    className: 'ambulance-route-line',
+  }).addTo(mapInstance);
+
+  // Ambulance icon
+  const ambIcon = L.divIcon({
+    className: '',
+    html: `<div style="
+      font-size:22px;
+      filter:drop-shadow(0 0 8px #f43f5e) drop-shadow(0 0 16px #f43f5e);
+      animation:ambPulse 0.6s infinite alternate;
+    ">🚑</div>`,
+    iconAnchor: [14, 14],
+  });
+
+  ambulanceMarker = L.marker(coords[0], { icon: ambIcon, zIndexOffset: 9999 }).addTo(mapInstance);
+
+  // Fit map to show the path
+  mapInstance.fitBounds(L.latLngBounds(coords).pad(0.2));
+
+  // Animate ambulance along path
+  animateAmbulance(coords);
+
+  toast('emer', '🚑', 'URGENCE ACTIVE', `Couloir prioritaire : ${ambulancePath.map(z => ZONE_COORDS[z]?.name || z).join(' → ')}`);
+}
+
+function animateAmbulance(coords) {
+  let seg = 0;      // current segment index
+  let t   = 0;      // interpolation 0→1 within segment
+  const spd = 0.006; // ambulance speed
+
+  if (ambulanceAnim) clearInterval(ambulanceAnim);
+
+  ambulanceAnim = setInterval(() => {
+    if (!ambulanceActive || seg >= coords.length - 1) {
+      clearInterval(ambulanceAnim);
+      if (ambulanceActive) setTimeout(clearAmbulance, 3000);
+      return;
+    }
+
+    t += spd;
+    if (t >= 1) { t = 0; seg++; }
+    if (seg >= coords.length - 1) return;
+
+    const a = coords[seg], b = coords[seg + 1];
+    const lat = a[0] + (b[0] - a[0]) * t;
+    const lng = a[1] + (b[1] - a[1]) * t;
+    if (ambulanceMarker) ambulanceMarker.setLatLng([lat, lng]);
+  }, 80);
+}
+
+function clearAmbulance() {
+  ambulanceActive   = false;
+  ambulanceFromZone = null;
+  ambulanceToZone   = null;
+  if (ambulanceMarker) { ambulanceMarker.remove(); ambulanceMarker = null; }
+  if (ambulanceLine)   { ambulanceLine.remove();   ambulanceLine   = null; }
+  if (ambulanceAnim)   { clearInterval(ambulanceAnim); ambulanceAnim = null; }
+
+  // Restore normal traffic lights
+  STATE.zones.forEach(z => {
+    if (trafficLights.hasOwnProperty(z.id)) {
+      trafficLights[z.id] = lightFromCong(z.congestion);
+    }
+  });
+  refreshZoneMarkersLight();
+}
+
+function refreshZoneMarkersLight() {
+  // Refresh only the label icons (fast, no full redraw)
+  Object.entries(ZONE_COORDS).forEach(([id, coord]) => {
+    if (!coord.arduino) return;
+    const marker = mapMarkers[id];
+    if (!marker) return;
+    const traffic = STATE.zones.find(z => z.id === id) || {};
+    const cong    = traffic.congestion || 0;
+    const speed   = traffic.speed      || '--';
+    const col     = gcol(cong);
+    const light   = trafficLights[id] || lightFromCong(cong);
+    const tlHtml  = getTrafficLightHTML(id, cong);
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="background:rgba(5,8,15,0.93);border:1.5px solid ${col};border-radius:9px;padding:5px 9px;font-size:10.5px;font-weight:700;color:${col};white-space:nowrap;cursor:pointer;box-shadow:0 0 14px ${col}33;display:flex;align-items:center;gap:6px">
+        <div><div>${coord.name}</div><div style="font-size:9px;color:rgba(255,255,255,.45);font-weight:400">${cong}% · ${speed} km/h</div></div>
+        ${tlHtml}
+      </div>`,
+      iconAnchor: [0, 0],
+    });
+    marker.setIcon(icon);
+  });
+}
+
+// ════════════════════════════════════════════
+// POIs
+// ════════════════════════════════════════════
+function drawPOIs() {
+  mapPoiMarkers.forEach(m => m.remove());
+  mapPoiMarkers = [];
+  POI_LOCATIONS.forEach(p => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="background:rgba(168,85,247,0.15);border:1.5px solid rgba(168,85,247,0.5);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;box-shadow:0 0 8px rgba(168,85,247,.3)">${p.icon}</div>`,
+      iconAnchor: [14, 14],
+    });
+    const m = L.marker([p.lat, p.lng], { icon });
+    m.bindPopup(`<div style="background:#0c1220;border:1px solid rgba(168,85,247,.3);border-radius:8px;padding:10px 14px;font-size:.78rem;color:#e2e8f0"><strong>${p.icon} ${p.name}</strong><br><span style="color:#4b6080">${p.type}</span></div>`, { className:'dawa-popup-wrapper' });
+    if (showPoisFlag) m.addTo(mapInstance);
+    mapPoiMarkers.push(m);
+  });
+}
+
+// ════════════════════════════════════════════
+// FULL REFRESH — called every 15s
+// ════════════════════════════════════════════
+function refreshMapMarkers() {
+  if (!mapInstance) return;
+
+  Object.entries(ZONE_COORDS).forEach(([id]) => {
+    const traffic = STATE.zones.find(z => z.id === id);
+    if (!traffic) return;
+    const cong  = Math.round(traffic.congestion);
+    const speed = traffic.speed;
+    const col   = gcol(cong);
+    const light = ambulanceActive
+      ? (ambulancePath.includes(id) ? 'VERT' : 'ROUGE')
+      : lightFromCong(cong);
+    if (ZONE_COORDS[id].arduino) trafficLights[id] = light;
+
+    // Update circle
+    const circle = mapMarkers[id + '_circ'];
+    if (circle) {
+      circle.setStyle({ fillColor: col, color: col });
+      circle.setRadius(220 + (cong / 100) * 280);
+    }
+
+    // Update label
+    const marker = mapMarkers[id];
+    if (marker && ZONE_COORDS[id]) {
+      const coord  = ZONE_COORDS[id];
+      const tlHtml = getTrafficLightHTML(id, cong);
+      const icon   = L.divIcon({
+        className: '',
+        html: `<div style="background:rgba(5,8,15,0.93);border:1.5px solid ${col};border-radius:9px;padding:5px 9px;font-size:10.5px;font-weight:700;color:${col};white-space:nowrap;cursor:pointer;box-shadow:0 0 14px ${col}33;display:flex;align-items:center;gap:6px">
+          <div><div>${coord.name}</div><div style="font-size:9px;color:rgba(255,255,255,.45);font-weight:400">${cong}% · ${speed} km/h</div></div>
+          ${tlHtml}
+        </div>`,
+        iconAnchor: [0, 0],
+      });
+      marker.setIcon(icon);
+    }
+  });
+  updateMapStats();
+}
+
+function updateMapStats() {
+  const critical = STATE.zones.filter(z => (z.congestion||0) > 75).length;
+  const fluid    = STATE.zones.filter(z => (z.congestion||0) < 30).length;
+  const avgCong  = STATE.zones.length
+    ? Math.round(STATE.zones.reduce((s,z) => s+(z.congestion||0),0) / STATE.zones.length)
+    : 0;
+  const ms = (id,val) => { const e=document.getElementById(id); if(e) e.textContent=val; };
+  ms('map-stat-zones',    STATE.zones.length || 12);
+  ms('map-stat-critical', critical);
+  ms('map-stat-fluid',    fluid);
+  ms('map-stat-cong',     avgCong + '%');
+}
+
+// ════════════════════════════════════════════
+// MAP LAYER FILTERS
+// ════════════════════════════════════════════
+function setMapLayer(f, el) {
+  document.querySelectorAll('#view-map .filter-pill').forEach(p => {
+    if (!p.id || (!p.id.includes('routes') && !p.id.includes('pois'))) p.classList.remove('active');
+  });
+  if (el && el.id && !el.id.includes('routes') && !el.id.includes('pois')) el.classList.add('active');
+  currentMapFilter = f;
+  if (!mapInstance) return;
+  Object.entries(ZONE_COORDS).forEach(([id]) => {
+    const traffic = STATE.zones.find(z => z.id === id);
+    const st  = traffic ? (traffic.status || lightFromCong(traffic.congestion)) : 'MOYEN';
+    const show = f === 'all' || st === f;
+    const marker = mapMarkers[id], circle = mapMarkers[id+'_circ'];
+    if (marker && circle) {
+      if (show) { if (!mapInstance.hasLayer(marker)) { marker.addTo(mapInstance); circle.addTo(mapInstance); } }
+      else { marker.remove(); circle.remove(); }
+    }
+  });
+}
+
+function toggleRoutes(el) {
+  showRoutesFlag = !showRoutesFlag;
+  el.classList.toggle('active', showRoutesFlag);
+  if (!mapInstance) return;
+  mapRoadLines.forEach(l => showRoutesFlag ? l.addTo(mapInstance) : l.remove());
+}
+
+function togglePois(el) {
+  showPoisFlag = !showPoisFlag;
+  el.classList.toggle('active', showPoisFlag);
+  if (!mapInstance) return;
+  mapPoiMarkers.forEach(m => showPoisFlag ? m.addTo(mapInstance) : m.remove());
+}
+
+
+// ════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════
+// ── roundRect polyfill for older browsers ──
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    if (w < 2*r) r = w/2; if (h < 2*r) r = h/2;
+    this.beginPath();
+    this.moveTo(x+r, y);
+    this.arcTo(x+w,y,   x+w,y+h, r);
+    this.arcTo(x+w,y+h, x,  y+h, r);
+    this.arcTo(x,  y+h, x,  y,   r);
+    this.arcTo(x,  y,   x+w,y,   r);
+    this.closePath();
+    return this;
+  };
+}
+
+fetchAll();
+setInterval(fetchAll, 15000);
+setInterval(fetchAnomalies, 30000);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
